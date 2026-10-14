@@ -23,7 +23,7 @@ CryptoTrio is a competition project for the **Cryptographic Application Technolo
 
 The system integrates text generation, watermark processing, cryptographic notarization, source verification, tamper detection, and audit management. It supports prompt-driven generation or import of text, then applies a **key-driven Chinese text watermark** that keeps the text semantic and readable while carrying a detectable, implicit provenance feature. **Chinese commercial cryptographic algorithms** protect the content and related metadata through digests, signatures, and encryption, enabling source authentication, integrity verification, and sensitive-information protection. The system analyzes a text under inspection and reports the watermark detection result, source trust level, integrity result, and traceability information, together with a visual management UI and audit logs.
 
-*The full original Chinese text — including required knowledge and equipment — is kept in [README.zh-CN.md](README.zh-CN.md).*
+The original Chinese competition statement is preserved in [README.zh-CN.md](README.zh-CN.md). The [project proposal](docs/proposal.md) includes required knowledge, equipment, target metrics, and the implementation plan.
 
 ## Evaluation metrics
 
@@ -41,7 +41,7 @@ The system integrates text generation, watermark processing, cryptographic notar
 | Layer | Suggestion |
 | --- | --- |
 | Frontend | Vue 3 + Vite + Element Plus + ECharts |
-| Backend | Python + FastAPI + Uvicorn + Pydantic |
+| Backend | Python 3.10+ standard-library watermark prototype; FastAPI + Uvicorn + Pydantic planned for the web API |
 | Database | SQLite (zero-config, single file) |
 | Auth | JWT |
 | Chinese commercial crypto | `gmssl` / `snowland-smx` (SM2 / SM3 / SM4) |
@@ -50,32 +50,29 @@ The system integrates text generation, watermark processing, cryptographic notar
 | Error correction | `reedsolo` or a small custom repetition code |
 | Deployment | Docker Compose (single machine) |
 
-## Suggested repository layout
-
-> Also loosely constrained — feel free to reorganize.
+## Repository layout
 
 ```
 CryptoTrio/
-├── docker-compose.yml
 ├── .env.example
 ├── AGENTS.md
 ├── README.md
 ├── README.zh-CN.md
 ├── backend/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── app/
-│       ├── main.py
-│       ├── core/          # config, JWT, GM crypto wrappers
-│       ├── api/           # auth / generate / watermark / verify / audit
-│       ├── models/        # database models
-│       ├── schemas/       # request / response schemas
-│       └── services/      # business logic (LLM, watermark, notarize)
-├── frontend/
-│   ├── Dockerfile
-│   └── src/
+│   ├── pyproject.toml
+│   ├── app/
+│   │   ├── core/crypto.py          # random keys and HMAC-SM3
+│   │   └── services/watermark/    # embed, detect, lexicon, review, CLI
+│   ├── tests/
+│   └── examples/sample.txt
+├── frontend/                     # reserved for the web UI
+├── scripts/                      # reserved for project scripts
 └── docs/
+    ├── watermark.md
+    └── proposal.md
 ```
+
+Future web scaffolding can add `backend/app/api/`, `models/`, `schemas/`, and `main.py`, plus frontend sources and Docker Compose deployment.
 
 ## Development notes
 
@@ -85,8 +82,26 @@ CryptoTrio/
 
 ## Getting started
 
-_TODO — scaffolding in progress._
+The migrated watermark prototype has no third-party runtime dependencies. Use Python 3.10+ linked to OpenSSL with SM3 support. From the repository root:
+
+```bash
+cd backend
+python3 -m app.services.watermark demo
+python3 -m unittest discover -s tests -v
+```
+
+To process the bundled sample, continue in `backend/`:
+
+```bash
+python3 -m app.services.watermark init-key
+python3 -m app.services.watermark embed --input examples/sample.txt --output watermarked.txt
+python3 -m app.services.watermark detect --input watermarked.txt
+```
+
+Keys and generated outputs are ignored by Git. Existing key and output files are never overwritten. To install in your own virtual environment, run `python3 -m pip install -e ./backend` from the repository root; the CLI is then available as `aigc-watermark`.
+
+See the [watermark guide](docs/watermark.md) for optional model review, programmatic use, detection fields, and limitations. The [original proposal](docs/proposal.md) records future goals. Optional model authentication is documented in [`.env.example`](.env.example); export the variable before running the CLI, which does not automatically load `.env`.
 
 ## Status
 
-Early scaffolding. See [AGENTS.md](AGENTS.md) for contributor and agent guidance.
+Working Python watermark prototype migrated from AIGC: HMAC-SM3 expression selection, embedding, blind detection, optional model review, CLI, sample text, and 24 unit tests. Detection reports a hit rate with uncalibrated thresholds, not a calibrated confidence or source probability. The offline demo uses mechanical substitutions without semantic review. Web APIs, frontend, SM2 signatures, SM4 storage, audit, error-correcting codes, and statistical calibration remain planned. See [AGENTS.md](AGENTS.md) for contributor and agent guidance.
