@@ -10,30 +10,27 @@ CryptoTrio is a competition system for **trusted provenance of AIGC Chinese text
 - **Chinese commercial cryptography (SM2 / SM3 / SM4)** — for notarization, integrity, and confidentiality.
 - **A full-stack web app** — generation, watermarking, verification, and audit.
 
-Read [README.md](README.md) first. The original problem statement (in Chinese) is in [README.zh-CN.md](README.zh-CN.md).
+Read [README.md](README.md) first. The original Chinese competition statement is preserved in [README.zh-CN.md](README.zh-CN.md). The original project proposal is available in English in [docs/proposal.md](docs/proposal.md).
 
 ## Tech stack (current direction)
 
-**The implementation language is intentionally not fixed yet.** When you pick one, **prefer Python or C++**:
-
-- **Python** — strongest fit for NLP-heavy watermarking, the web backend, data handling, and evaluation scripts.
-- **C++** — strongest fit for performance-critical paths (crypto primitives, tight loops) or when the team/deployment environment favors it.
+**The current backend language is Python (3.10+).** The migrated watermark prototype uses the standard library and requires OpenSSL SM3 support. It has no third-party runtime dependencies. C++ remains an option for future performance-critical code.
 
 Working assumptions:
 
-- **Backend:** to be decided (a Python web framework and/or C++ services).
+- **Backend:** Python watermark service and CLI; the web framework is still to be implemented (FastAPI is suggested).
 - **Frontend:** Vue 3 + Vite + Element Plus.
 - **Crypto:** Chinese commercial algorithms — SM2 / SM3 / SM4 (library chosen per language).
-- **Watermarking:** Chinese segmentation + synonym lexicon + key-driven PRNG.
+- **Watermarking:** fixed Chinese expression groups + HMAC-SM3 + sentence normalization; optional model review. Segmentation, error correction, and calibrated statistical detection are future work.
 - **Deployment:** Docker Compose (single machine).
 
-This is a direction, not a frozen contract. Once the language is fixed, update this file and both READMEs.
+The web stack remains a direction, not a frozen contract. Keep this file and README.md aligned with implementation changes.
 
 ## Conventions
 
-- **Docs language:** main docs are in English; Chinese companions mirror them as `*.zh-CN.md`. Keep the pair in sync when changing user-facing docs.
-- **Code:** English identifiers and comments.
-- **Formatting / linting:** to be decided when the backend and frontend are scaffolded.
+- **Docs language:** new documentation is in English. Preserve the existing Chinese README and original competition statement; do not delete them as part of language cleanup.
+- **Code:** English identifiers, comments, and docstrings. Chinese text is allowed as functional data in the watermark lexicon, model prompts, examples, and test fixtures.
+- **Formatting / linting:** no configured formatter or linter yet; preserve the existing Python style. Tests use standard-library `unittest`.
 
 ## Git workflow
 
@@ -45,7 +42,7 @@ This is a direction, not a frozen contract. Once the language is fixed, update t
 
 ## Domain rules (important)
 
-- **Use Chinese commercial crypto (国密) on protected paths.** Do not substitute RSA / AES / SHA for SM2 / SM4 / SM3 in the notarization, signature, and integrity flows.
+- **Use Chinese commercial crypto on protected paths.** Do not substitute RSA / AES / SHA for SM2 / SM4 / SM3 in the notarization, signature, and integrity flows.
 - **Never hard-code or commit secrets, keys, or tokens.** Use `.env` (git-ignored); document required variables in `.env.example`.
 - **Watermarking must preserve semantics and readability.** Any embedding change should be evaluated against a human-imperceptibility / naturalness criterion.
 - **Detection must report a confidence** and support the required metrics: detection rate, false-positive rate, and robustness under edits.
@@ -64,6 +61,9 @@ The paths below follow the suggested layout and assume a Python backend; adjust 
 - API routes → `backend/app/api/`
 - Business logic → `backend/app/services/`
 - Tests → `backend/tests/`
+- CLI → `backend/app/services/watermark/cli.py` (`python3 -m app.services.watermark`)
+- Sample text → `backend/examples/`
+- Usage and original proposal → `docs/` (English only)
 
 ## Watermarking notes
 
@@ -79,15 +79,23 @@ Keep the embed and detect sides sharing one module for the key stream, candidate
 
 ## Testing
 
-- Keep tests close to the code (e.g. `backend/tests/`); use the runner idiomatic to the chosen language (e.g. `pytest` for Python).
+- Keep tests close to the code (e.g. `backend/tests/`); use the existing standard-library `unittest` runner for the Python prototype.
 - Keep a benchmark / evaluation script that reports the watermark metrics and is reproducible.
 
 ## Commands
 
-_TODO — fill in as the project is scaffolded._
+From the repository root:
+
+```bash
+cd backend
+python3 -m app.services.watermark demo
+python3 -m unittest discover -s tests -v
+```
+
+For an optional editable install, run `python3 -m pip install -e ./backend` from the root in your virtual environment; then use `aigc-watermark`. See [docs/watermark.md](docs/watermark.md) for embedding, detection, and model review. The CLI reads `WATERMARK_MODEL_API_KEY` from the process environment and does not load `.env` automatically.
 
 ## Things to avoid
 
-- Breaking the "English main docs + `*.zh-CN.md` mirror" convention.
+- Deleting the existing Chinese README during language cleanup or adding non-English code comments or docstrings.
 - Introducing a hard dependency on a local GPU or a large local model without discussion — text generation is planned via a remote API.
 - Committing generated artifacts, databases, or logs (see `.gitignore`).
