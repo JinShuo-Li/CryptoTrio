@@ -1,0 +1,201 @@
+"""Keyed lexical embedding and blind detection with deterministic anchors."""
+
+from dataclasses import dataclass, field
+
+from app.core.crypto import ALGORITHM_VERSION, preferred_index, validate_key
+from .lexicon import (
+    EXPRESSION_PATTERN,
+    LEXICON_VERSION,
+    SENTENCE_PATTERN,
+    WORD_TO_GROUP,
+    canonicalize,
+)
+from .reviewer import MechanicalReviewer, Proposal, ReviewError, Reviewer
+
+MAX_TEXT_LENGTH = 20_000
+
+
+@dataclass(frozen=True)
+class Edit:
+    start: int
+    end: int
+    source: str
+    target: str
+    group_id: str
+
+
+@dataclass
+class EmbedResult:
+    text: str
+    reviewer: str
+    candidate_occurrences: int
+    proposed_edits: int
+    applied_edits: int
+    skipped_edits: int
+    algorithm_version: str = ALGORITHM_VERSION
+    lexicon_version: str = LEXICON_VERSION
+    edits: list[Edit] = field(default_factory=list)
+    review_errors: list[dict[str, object]] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class DetectionResult:
+    verdict: str
+    hits: int
+    evidence_count: int
+    candidate_occurrences: int
+    hit_rate: float | None
+    threshold: float
+    min_evidence: int
+    algorithm_version: str = ALGORITHM_VERSION
+    lexicon_version: str = LEXICON_VERSION
+    calibrated: bool = False
+
+
+class Watermarker:
+    def __init__(self, key: bytes):
+        validate_key(key)
+        self._key = key
+
+    @staticmethod
+    def _validate_text(text: str) -> None:
+        if not isinstance(text, str):
+            raise TypeError("text must be a string.")
+        if len(text) > MAX_TEXT_LENGTH:
+            raise ValueError(f"Text must contain no more than {MAX_TEXT_LENGTH} characters.")
+
+    def embed(self, text: str, reviewer: Reviewer | None = None) -> EmbedResult:
+        self._validate_text(text)
+        reviewer = reviewer if reviewer is not None else MechanicalReviewer()
+        edits: list[Edit] = []
+        errors: list[dict[str, object]] = []
+        occurrences = 0
+        proposed = 0
+        for sentence_index, sentence_match in enumerate(SENTENCE_PATTERN.finditer(text)):
+            sentence = sentence_match.group()
+            context = canonicalize(sentence)
+            proposals: list[Proposal] = []
+            for slot_index, match in enumerate(EXPRESSION_PATTERN.finditer(sentence)):
+                occurrences += 1
+                source = match.group()
+                group = WORD_TO_GROUP[source]
+                target = group.alternatives[
+                    preferred_index(self._key, group.group_id, context, LEXICON_VERSION)
+                ]
+                if source != target:
+                    proposals.append(
+                        Proposal(
+                            candidate_id=f"s{sentence_index}:p{slot_index}",
+                            start=match.start(),
+                            end=match.end(),
+                            source=source,
+                            target=target,
+                            group_id=group.group_id,
+                        )
+                    )
+            proposed += len(proposals)
+            if not proposals:
+                continue
+            try:
+                approved = reviewer.approve(sentence, proposals)
+                expected = {item.candidate_id for item in proposals}
+                if not isinstance(approved, set) or not approved.issubset(expected):
+                    raise ReviewError("Reviewer returned unknown candidate IDs.")
+            except ReviewError as exc:
+                errors.append({"sentence_index": sentence_index, "reason": str(exc)})
+                continue
+            sentence_edits = [
+                Edit(
+                    start=sentence_match.start() + item.start,
+                    end=sentence_match.start() + item.end,
+                    source=item.source,
+                    target=item.target,
+                    group_id=item.group_id,
+                )
+                for item in proposals
+                if item.candidate_id in approved
+            ]
+            # Boundary-overlapping alternatives could break blind synchronization.
+            # Recheck the actual edited sentence, not only the intended replacements.
+            edited_sentence = self._apply_edits(
+                sentence,
+                [
+                    Edit(
+                        item.start - sentence_match.start(),
+                        item.end - sentence_match.start(),
+                        item.source,
+                        item.target,
+                        item.group_id,
+                    )
+                    for item in sentence_edits
+                ],
+            )
+            if canonicalize(edited_sentence) != context:
+                errors.append({"sentence_index": sentence_index, "reason": "Canonical anchor changed; edits skipped."})
+                continue
+            edits.extend(sentence_edits)
+        return EmbedResult(
+            text=self._apply_edits(text, edits),
+            reviewer=reviewer.name,
+            candidate_occurrences=occurrences,
+            proposed_edits=proposed,
+            applied_edits=len(edits),
+            skipped_edits=proposed - len(edits),
+            edits=edits,
+            review_errors=errors,
+        )
+
+    @staticmethod
+    def _apply_edits(text: str, edits: list[Edit]) -> str:
+        parts: list[str] = []
+        cursor = 0
+        for edit in edits:
+            if edit.start < cursor or text[edit.start:edit.end] != edit.source:
+                raise ValueError("Invalid or overlapping edit offsets.")
+            parts.extend((text[cursor:edit.start], edit.target))
+            cursor = edit.end
+        parts.append(text[cursor:])
+        return "".join(parts)
+
+    def detect(self, text: str, threshold: float = 0.8, min_evidence: int = 20) -> DetectionResult:
+        self._validate_text(text)
+        if not 0.5 < threshold <= 1:
+            raise ValueError("threshold must be greater than 0.5 and no more than 1.")
+        if type(min_evidence) is not int or min_evidence < 1:
+            raise ValueError("min_evidence must be a positive integer.")
+        hits = 0
+        occurrences = 0
+        seen: set[tuple[str, str]] = set()
+        for sentence_match in SENTENCE_PATTERN.finditer(text):
+            sentence = sentence_match.group()
+            context = canonicalize(sentence)
+            for match in EXPRESSION_PATTERN.finditer(sentence):
+                occurrences += 1
+                source = match.group()
+                group = WORD_TO_GROUP[source]
+                evidence_id = (context, group.group_id)
+                # The same group/context cannot inflate evidence by repetition.
+                if evidence_id in seen:
+                    continue
+                seen.add(evidence_id)
+                target = group.alternatives[
+                    preferred_index(self._key, group.group_id, context, LEXICON_VERSION)
+                ]
+                hits += int(source == target)
+        count = len(seen)
+        rate = hits / count if count else None
+        if count < min_evidence:
+            verdict = "insufficient_evidence"
+        elif rate is not None and rate >= threshold:
+            verdict = "watermark_supported"
+        else:
+            verdict = "not_detected"
+        return DetectionResult(
+            verdict=verdict,
+            hits=hits,
+            evidence_count=count,
+            candidate_occurrences=occurrences,
+            hit_rate=rate,
+            threshold=threshold,
+            min_evidence=min_evidence,
+        )
