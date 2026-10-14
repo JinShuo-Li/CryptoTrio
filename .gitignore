@@ -60,3 +60,8 @@ logs/
 # ---------- OS ----------
 .DS_Store
 Thumbs.db
+
+# ---------- Watermark prototype ----------
+.watermark*.key
+outputs/
+/backend/watermarked*.txt
