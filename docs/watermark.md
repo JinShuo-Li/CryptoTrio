@@ -25,6 +25,12 @@ python3 -m app.services.watermark detect --input watermarked.txt
 
 `init-key` creates `.watermark.key` with 32 random bytes and POSIX permissions `0600`. Retain the key to detect previously processed texts. Commands refuse to overwrite existing keys or output files; choose a new output filename for subsequent runs. Override the key path with `--key-file [key-file-path]`. Input must be UTF-8, with at most 20,000 characters per call; `--input -` reads standard input.
 
+`analyze` extracts descriptive statistics without changing the text. It
+reports Chinese-character ratio, sentence-length variation, punctuation and
+number ratios, character diversity, character/bigram entropy, and candidate
+expression counts. These values are calibration features and are not treated
+as a source probability by themselves.
+
 Optional installation in your own virtual environment:
 
 ```bash
@@ -46,6 +52,31 @@ Run the installation command from the repository root. Build tooling requires se
 | `candidate_occurrences` | All candidate occurrences, including repetitions |
 | `hit_rate` | `hits / evidence_count`, or `null` if there is no evidence |
 | `calibrated` | Currently `false`: thresholds have not been calibrated on a dataset |
+
+Embedding also emits an audit record. The record contains SM3 digests of the
+input and output text, model name, timestamp, algorithm versions, reviewer
+status, detection summary, and a text-statistics profile. Its integrity tag is
+purpose-separated HMAC-SM3; raw prompts are never stored, only an optional
+prompt digest. Write the record to a new file with:
+
+```bash
+python3 -m app.services.watermark embed \
+  --input examples/sample.txt --key-file .watermark.key \
+  --model-name [model-name] --audit-output [audit.json]
+```
+
+The audit MAC proves that a holder of the watermark key created the record and
+that it was not modified. For public verification, create a separate SM2 key
+pair and pass `--audit-sm2-private-key` to `embed`; verify the resulting record
+with `verify-audit`. The watermark key and SM2 signing key have different
+purposes and must not be reused as one another.
+
+```bash
+python3 -m app.services.watermark init-sm2-key
+python3 -m app.services.watermark verify-audit \
+  --input [audit.json] --key-file .watermark.key \
+  --public-key-file .audit.sm2.pub
+```
 
 | Verdict | Meaning |
 | --- | --- |
@@ -126,7 +157,12 @@ Intact-sentence excerpts and deletions are supported by the lexical prototype. E
 
 Fixed expressions are not a full Chinese segmenter and are not always interchangeable. Model review can also be wrong; human checks and quality experiments remain necessary. Review can only reject replacements, not add evidence to texts lacking suitable expressions.
 
-SM2 signatures, SM4 encryption, user provenance, and original-record retrieval are not implemented. A watermark decision is not an unforgeable source proof and does not establish factual correctness, integrity, or AI authorship. Evaluate human texts, unwatermarked model texts, wrong keys, and attacked texts with separate validation and test datasets; unit tests do not replace those experiments.
+SM2 signing is available for audit records, while SM4 encryption, user
+provenance, and original-record retrieval are not implemented. A watermark
+decision is not an unforgeable source proof and does not establish factual
+correctness, integrity, or AI authorship. Evaluate human texts, unwatermarked
+model texts, wrong keys, and attacked texts with separate validation and test
+datasets; unit tests do not replace those experiments.
 
 ## 6. Tests
 
@@ -137,3 +173,30 @@ python3 -m unittest discover -s tests -v
 ```
 
 Tests cover an SM3 known digest, independent blind detection, equivalent-expression synchronization, unequal-length substitutions, intact-sentence excerpts, deduplication, wrong keys, short-text abstention, review failure behavior, key protection, and CLI file handling. Model tests mock HTTP responses; they do not download models or call paid APIs. Real-service compatibility and semantic quality still need separate validation.
+
+## 7. Experimental fixed-key feature baseline
+
+`FeatureWatermarker(key, channel="joint")` uses the same review, canonical
+anchors, edits, and evidence deduplication as the lexical scheme. It adds public
+SM3 codes for pinyin, per-character stroke counts, and Unihan radical indices.
+The key is still a persistent, random 32-byte secret; no VAE or style classifier
+is trained. The original CLI remains the default.
+
+From `backend/`:
+
+```bash
+python3 -m app.services.watermark feature-catalog
+python3 -m app.services.watermark demo --scheme features
+python3 -m app.services.watermark.evaluate --seed 42 --trials 4
+```
+
+The `ensemble` feature channel combines `joint`, `pinyin`, `strokes`, and
+`radicals` candidate bits with a deterministic majority rule. Select it with
+`--feature-channel ensemble`. It remains experimental until calibrated on an
+unwatermarked corpus.
+
+See [the feature baseline guide](feature-watermark.md) for persistent-key use,
+feature ablations, data provenance, evaluation inputs, and the limits of future
+style-conditioned keys. Feature thresholds remain uncalibrated. The additional
+`null_model_p_value` assumes independent fair null bits and is neither an
+empirical false-positive rate nor a probability of system origin.

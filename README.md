@@ -69,6 +69,7 @@ CryptoTrio/
 ├── scripts/                      # reserved for project scripts
 └── docs/
     ├── watermark.md
+    ├── feature-watermark.md
     └── proposal.md
 ```
 
@@ -102,6 +103,18 @@ Keys and generated outputs are ignored by Git. Existing key and output files are
 
 See the [watermark guide](docs/watermark.md) for optional model review, programmatic use, detection fields, and limitations. The [original proposal](docs/proposal.md) records future goals. Optional model authentication is documented in [`.env.example`](.env.example); export the variable before running the CLI, which does not automatically load `.env`.
 
+The `analyze` command exposes deterministic text statistics for calibration,
+and `embed --audit-output [file]` writes an HMAC-SM3 integrity record with text
+digests and model metadata. Passing `--audit-sm2-private-key` additionally
+attaches a publicly verifiable SM2 signature. The audit record does not store
+raw prompts.
+
+An experimental [fixed-key feature baseline](docs/feature-watermark.md) adds
+pinyin, stroke, and radical feature channels. Use `demo --scheme features` from
+`backend/`, or compare it with the lexical scheme using
+`python3 -m app.services.watermark.evaluate --seed 42 --trials 4`. The built-in
+evaluation is synthetic; it does not establish real-world detection rates.
+
 ## Status
 
-Working Python watermark prototype migrated from AIGC: HMAC-SM3 expression selection, embedding, blind detection, optional model review, CLI, sample text, and 24 unit tests. Detection reports a hit rate with uncalibrated thresholds, not a calibrated confidence or source probability. The offline demo uses mechanical substitutions without semantic review. Web APIs, frontend, SM2 signatures, SM4 storage, audit, error-correcting codes, and statistical calibration remain planned. See [AGENTS.md](AGENTS.md) for contributor and agent guidance.
+Working Python watermark prototype migrated from AIGC: HMAC-SM3 expression selection, embedding, blind detection, optional model review, CLI, sample text, text statistics, audit records, SM2 audit signatures, and 48 unit tests. A fixed-key feature baseline, ensemble channel, and reproducible paired evaluation are available; style/VAE key routing is not implemented. Detection thresholds remain uncalibrated; the feature baseline's analytical null p-value is not a source probability. The offline demo uses mechanical substitutions without semantic review. Web APIs, SM4 storage, error-correcting codes, and statistical calibration remain planned. See [AGENTS.md](AGENTS.md) for contributor and agent guidance.
