@@ -59,6 +59,80 @@ class CliTests(unittest.TestCase):
         self.assertEqual(data["watermarked_detection"]["verdict"], "watermark_supported")
         self.assertEqual(data["excerpt_detection"]["hit_rate"], 1)
 
+    def test_feature_file_pipeline_with_persistent_key(self):
+        with tempfile.TemporaryDirectory() as directory:
+            key = Path(directory) / "fixed.key"
+            key.write_bytes(bytes(range(32)))
+            output = Path(directory) / "features.txt"
+            selection = ["--scheme", "features", "--feature-channel", "joint", "--key-file", str(key)]
+            code, report, errors = self.run_cli(
+                ["embed", *selection, "--text", _demo_text(), "--output", str(output)]
+            )
+            self.assertEqual(code, 0, errors)
+            self.assertNotIn("text", json.loads(report))
+            code, report, errors = self.run_cli(["detect", *selection, "--input", str(output)])
+            self.assertEqual(code, 0, errors)
+            data = json.loads(report)
+            self.assertEqual(data["verdict"], "watermark_supported")
+            self.assertEqual(data["channel"], "joint")
+            self.assertIn("null_model_p_value", data)
+            code, report, errors = self.run_cli(["demo", *selection])
+            self.assertEqual(code, 0, errors)
+            self.assertEqual(json.loads(report)["watermarked_detection"]["hit_rate"], 1)
+
+    def test_feature_catalog_does_not_require_key(self):
+        code, report, errors = self.run_cli(["feature-catalog", "--feature-channel", "radicals"])
+        self.assertEqual(code, 0, errors)
+        self.assertEqual(json.loads(report)["unicode_version"], "17.0.0")
+        self.assertTrue(json.loads(report)["eligible_groups"])
+
+    def test_analyze_reports_text_statistics(self):
+        code, report, errors = self.run_cli(["analyze", "--text", "此外，提高效率。"])
+        self.assertEqual(code, 0, errors)
+        data = json.loads(report)
+        self.assertEqual(data["sentence_count"], 1)
+        self.assertGreater(data["candidate_expression_count"], 0)
+
+    def test_embed_can_write_audit_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            key = Path(directory) / "secret.key"
+            audit = Path(directory) / "audit.json"
+            key.write_bytes(bytes(range(32)))
+            code, report, errors = self.run_cli([
+                "embed", "--key-file", str(key), "--text", _demo_text(),
+                "--audit-output", str(audit), "--model-name", "demo",
+            ])
+            self.assertEqual(code, 0, errors)
+            self.assertTrue(audit.exists())
+            data = json.loads(report)
+            self.assertEqual(data["audit"]["model_name"], "demo")
+            self.assertEqual(json.loads(audit.read_text(encoding="utf-8"))["model_name"], "demo")
+
+    def test_sm2_signed_audit_can_be_verified(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            watermark_key = root / "watermark.key"
+            sm2_private = root / "audit.sm2.key"
+            sm2_public = root / "audit.sm2.pub"
+            audit = root / "audit.json"
+            watermark_key.write_bytes(bytes(range(32)))
+            code, _, errors = self.run_cli([
+                "init-sm2-key", "--private-output", str(sm2_private),
+                "--public-output", str(sm2_public),
+            ])
+            self.assertEqual(code, 0, errors)
+            code, _, errors = self.run_cli([
+                "embed", "--key-file", str(watermark_key), "--text", _demo_text(),
+                "--audit-sm2-private-key", str(sm2_private), "--audit-output", str(audit),
+            ])
+            self.assertEqual(code, 0, errors)
+            code, report, errors = self.run_cli([
+                "verify-audit", "--input", str(audit), "--key-file", str(watermark_key),
+                "--public-key-file", str(sm2_public),
+            ])
+            self.assertEqual(code, 0, errors)
+            self.assertEqual(json.loads(report), {"integrity_valid": True, "signature_valid": True})
+
 
 if __name__ == "__main__":
     unittest.main()

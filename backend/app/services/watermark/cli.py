@@ -8,8 +8,15 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .core import Watermarker
+from .audit import (
+    create_audit_record, sign_audit_record, verify_audit_record,
+    verify_audit_signature, write_audit_record,
+)
+from app.core.sm2 import SM2KeyPair
+from .features import ALL_FEATURE_CHANNELS, FeatureWatermarker, feature_catalog
 from app.core.crypto import generate_key
 from .reviewer import LocalModelReviewer, MechanicalReviewer, Reviewer
+from .text_features import extract_text_features
 
 
 def _json_print(value: object) -> None:
@@ -55,6 +62,27 @@ def _add_review_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--timeout", type=float, default=30)
 
 
+def _add_audit_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--model-name", default="unknown",
+                        help="Model identifier stored in the audit record.")
+    parser.add_argument("--prompt", help="Optional prompt; only its SM3 digest is stored.")
+    parser.add_argument("--audit-output", help="Write an HMAC-SM3 integrity-protected audit JSON file.")
+    parser.add_argument("--audit-sm2-private-key",
+                        help="Optional 32-byte SM2 private key for a public audit signature.")
+
+
+def _add_scheme_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--scheme", choices=("lexical", "features"), default="lexical")
+    parser.add_argument("--feature-channel", choices=ALL_FEATURE_CHANNELS, default="joint",
+                        help="Feature signature used by --scheme features.")
+
+
+def _build_marker(args: argparse.Namespace, key: bytes) -> Watermarker:
+    if args.scheme == "features":
+        return FeatureWatermarker(key, args.feature_channel)
+    return Watermarker(key)
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Basic keyed Chinese text watermark prototype.")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -62,19 +90,39 @@ def _build_parser() -> argparse.ArgumentParser:
     key_parser = subparsers.add_parser("init-key", help="Create a private, random 32-byte key file.")
     key_parser.add_argument("--output", default=".watermark.key")
 
+    sm2_parser = subparsers.add_parser("init-sm2-key", help="Create an SM2 audit signing key pair.")
+    sm2_parser.add_argument("--private-output", default=".audit.sm2.key")
+    sm2_parser.add_argument("--public-output", default=".audit.sm2.pub")
+
     embed_parser = subparsers.add_parser("embed", help="Embed a watermark into API output or another text.")
     _add_text_args(embed_parser)
     _add_review_args(embed_parser)
+    _add_audit_args(embed_parser)
+    _add_scheme_args(embed_parser)
     embed_parser.add_argument("--key-file", default=".watermark.key")
     embed_parser.add_argument("--output", help="Write watermarked text to a new UTF-8 file.")
 
     detect_parser = subparsers.add_parser("detect", help="Detect using only the text and key.")
     _add_text_args(detect_parser)
+    _add_scheme_args(detect_parser)
     detect_parser.add_argument("--key-file", default=".watermark.key")
     detect_parser.add_argument("--threshold", type=float, default=0.8)
     detect_parser.add_argument("--min-evidence", type=int, default=20)
 
-    subparsers.add_parser("demo", help="Run an offline pipeline with a temporary key, without network calls.")
+    demo_parser = subparsers.add_parser("demo", help="Run an offline pipeline without network calls.")
+    _add_scheme_args(demo_parser)
+    demo_parser.add_argument("--key-file", help="Reuse a fixed key; otherwise generate a temporary one.")
+
+    catalog_parser = subparsers.add_parser("feature-catalog", help="Inspect public feature data and usable groups.")
+    catalog_parser.add_argument("--feature-channel", choices=ALL_FEATURE_CHANNELS, default="joint")
+
+    analyze_parser = subparsers.add_parser("analyze", help="Extract descriptive text statistics without embedding.")
+    _add_text_args(analyze_parser)
+
+    audit_parser = subparsers.add_parser("verify-audit", help="Verify an audit JSON record.")
+    audit_parser.add_argument("--input", required=True, help="Audit JSON file.")
+    audit_parser.add_argument("--key-file", required=True, help="Watermark key used for the audit MAC.")
+    audit_parser.add_argument("--public-key-file", help="Optional 64-byte SM2 public key.")
     return parser
 
 
@@ -100,13 +148,42 @@ def main(argv: list[str] | None = None) -> int:
             with os.fdopen(descriptor, "wb") as target:
                 target.write(key)
             _json_print({"key_file": str(Path(args.output)), "bytes": len(key)})
+        elif args.command == "init-sm2-key":
+            private_path, public_path = Path(args.private_output), Path(args.public_output)
+            if private_path.exists() or public_path.exists():
+                raise FileExistsError("An SM2 key output file already exists; choose new filenames.")
+            pair = SM2KeyPair.generate()
+            descriptor = os.open(private_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with os.fdopen(descriptor, "wb") as target:
+                target.write(pair.private_key)
+            try:
+                descriptor = os.open(public_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+                with os.fdopen(descriptor, "wb") as target:
+                    target.write(pair.public_key)
+            except Exception:
+                private_path.unlink(missing_ok=True)
+                raise
+            _json_print({"private_key_file": str(private_path), "public_key_file": str(public_path)})
         elif args.command == "embed":
             if args.output and Path(args.output).exists():
                 raise FileExistsError("Output file already exists; choose a new filename.")
-            marker = Watermarker(_read_key(args.key_file))
-            result = marker.embed(_read_text(args), _build_reviewer(args))
+            key = _read_key(args.key_file)
+            marker = _build_marker(args, key)
+            input_text = _read_text(args)
+            result = marker.embed(input_text, _build_reviewer(args))
             report = asdict(result)
-            report["detection"] = asdict(marker.detect(result.text))
+            detection = marker.detect(result.text)
+            report["detection"] = asdict(detection)
+            audit = create_audit_record(
+                input_text, result, detection, key,
+                model_name=args.model_name, prompt=args.prompt,
+            )
+            if args.audit_sm2_private_key:
+                audit = sign_audit_record(audit, Path(args.audit_sm2_private_key).read_bytes())
+            report["audit"] = audit.as_dict()
+            if args.audit_output:
+                write_audit_record(audit, args.audit_output)
+                report["audit_output"] = str(Path(args.audit_output))
             if args.output:
                 with Path(args.output).open("x", encoding="utf-8", newline="") as target:
                     target.write(result.text)
@@ -114,11 +191,25 @@ def main(argv: list[str] | None = None) -> int:
                 report["output_file"] = str(Path(args.output))
             _json_print(report)
         elif args.command == "detect":
-            marker = Watermarker(_read_key(args.key_file))
+            marker = _build_marker(args, _read_key(args.key_file))
             _json_print(asdict(marker.detect(_read_text(args), args.threshold, args.min_evidence)))
+        elif args.command == "feature-catalog":
+            _json_print(feature_catalog(args.feature_channel))
+        elif args.command == "analyze":
+            _json_print(extract_text_features(_read_text(args)).as_dict())
+        elif args.command == "verify-audit":
+            with Path(args.input).open(encoding="utf-8") as source:
+                audit = json.load(source)
+            key = _read_key(args.key_file)
+            report = {"integrity_valid": verify_audit_record(audit, key)}
+            if args.public_key_file:
+                report["signature_valid"] = verify_audit_signature(
+                    audit, Path(args.public_key_file).read_bytes()
+                )
+            _json_print(report)
         else:
             original = _demo_text()
-            marker = Watermarker(generate_key())
+            marker = _build_marker(args, _read_key(args.key_file) if args.key_file else generate_key())
             result = marker.embed(original)
             excerpt = "\n".join(result.text.splitlines()[2:8])
             _json_print(
@@ -130,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
                     "original_detection": asdict(marker.detect(original)),
                     "watermarked_detection": asdict(marker.detect(result.text)),
                     "excerpt_detection": asdict(marker.detect(excerpt)),
-                    "wrong_key_detection": asdict(Watermarker(generate_key()).detect(result.text)),
+                    "wrong_key_detection": asdict(_build_marker(args, generate_key()).detect(result.text)),
                 }
             )
     except (OSError, UnicodeError, ValueError, RuntimeError) as exc:

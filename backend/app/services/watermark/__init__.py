@@ -1,14 +1,26 @@
 """Basic Chinese text watermarking; no model is loaded at import time."""
 
 from .core import DetectionResult, EmbedResult, Watermarker
+from .audit import (
+    AuditRecord, create_audit_record, sign_audit_record, verify_audit_record,
+    verify_audit_signature,
+)
 from .features import FeatureWatermarker
+from .text_features import TextFeatureVector, extract_text_features
 from .reviewer import LocalModelReviewer, MechanicalReviewer
 
 __all__ = [
     "DetectionResult",
     "EmbedResult",
+    "AuditRecord",
+    "create_audit_record",
+    "sign_audit_record",
+    "verify_audit_record",
+    "verify_audit_signature",
     "FeatureWatermarker",
     "LocalModelReviewer",
     "MechanicalReviewer",
     "Watermarker",
+    "TextFeatureVector",
+    "extract_text_features",
 ]
