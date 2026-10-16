@@ -13,6 +13,17 @@ def generate_key() -> bytes:
     return secrets.token_bytes(KEY_SIZE)
 
 
+def sm3_digest(data: bytes) -> bytes:
+    """Return an SM3 digest using the OpenSSL implementation in hashlib."""
+    try:
+        return hashlib.new("sm3", data).digest()
+    except ValueError as exc:
+        raise RuntimeError(
+            "This Python/OpenSSL build does not support SM3. "
+            "Use a Python build linked to OpenSSL with SM3 support."
+        ) from exc
+
+
 def validate_key(key: bytes) -> None:
     if not isinstance(key, bytes) or len(key) != KEY_SIZE:
         raise ValueError("Watermark keys must contain exactly 32 bytes.")
