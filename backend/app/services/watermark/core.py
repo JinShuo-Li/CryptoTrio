@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from app.core.crypto import ALGORITHM_VERSION, preferred_index, validate_key
 from .lexicon import (
     EXPRESSION_PATTERN,
+    ExpressionGroup,
     LEXICON_VERSION,
     SENTENCE_PATTERN,
     WORD_TO_GROUP,
@@ -53,9 +54,17 @@ class DetectionResult:
 
 
 class Watermarker:
+    algorithm_version = ALGORITHM_VERSION
+    lexicon_version = LEXICON_VERSION
+
     def __init__(self, key: bytes):
         validate_key(key)
         self._key = key
+
+    def _target_for(self, group: ExpressionGroup, context: str) -> str | None:
+        return group.alternatives[
+            preferred_index(self._key, group.group_id, context, LEXICON_VERSION)
+        ]
 
     @staticmethod
     def _validate_text(text: str) -> None:
@@ -79,10 +88,8 @@ class Watermarker:
                 occurrences += 1
                 source = match.group()
                 group = WORD_TO_GROUP[source]
-                target = group.alternatives[
-                    preferred_index(self._key, group.group_id, context, LEXICON_VERSION)
-                ]
-                if source != target:
+                target = self._target_for(group, context)
+                if target is not None and source != target:
                     proposals.append(
                         Proposal(
                             candidate_id=f"s{sentence_index}:p{slot_index}",
@@ -141,6 +148,8 @@ class Watermarker:
             proposed_edits=proposed,
             applied_edits=len(edits),
             skipped_edits=proposed - len(edits),
+            algorithm_version=self.algorithm_version,
+            lexicon_version=self.lexicon_version,
             edits=edits,
             review_errors=errors,
         )
@@ -173,14 +182,14 @@ class Watermarker:
                 occurrences += 1
                 source = match.group()
                 group = WORD_TO_GROUP[source]
+                target = self._target_for(group, context)
+                if target is None:
+                    continue
                 evidence_id = (context, group.group_id)
                 # The same group/context cannot inflate evidence by repetition.
                 if evidence_id in seen:
                     continue
                 seen.add(evidence_id)
-                target = group.alternatives[
-                    preferred_index(self._key, group.group_id, context, LEXICON_VERSION)
-                ]
                 hits += int(source == target)
         count = len(seen)
         rate = hits / count if count else None
@@ -198,4 +207,6 @@ class Watermarker:
             hit_rate=rate,
             threshold=threshold,
             min_evidence=min_evidence,
+            algorithm_version=self.algorithm_version,
+            lexicon_version=self.lexicon_version,
         )
