@@ -52,6 +52,8 @@ class CorpusGenerationConfig:
             raise ValueError("topic must not be empty")
         if not self.group_ids:
             raise ValueError("at least one target expression group is required")
+        if len(set(self.group_ids)) != len(self.group_ids):
+            raise ValueError("target expression groups must be unique")
         unknown = sorted(set(self.group_ids) - set(_GROUP_MAP))
         if unknown:
             raise ValueError(f"unknown expression group(s): {', '.join(unknown)}")
@@ -277,6 +279,7 @@ def write_corpus(
         "samples": [
             {
                 "id": sample.sample_id,
+                "prompt_sha256": sample.prompt_sha256,
                 "sha256": sample.response_sha256,
                 "characters": len(sample.text),
                 "attempts": sample.attempts,
