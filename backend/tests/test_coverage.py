@@ -15,10 +15,10 @@ class CoverageTests(unittest.TestCase):
         text = "因此采用方案提高效率，此外简而言之，通常促进效果。"
         report = analyze_text_coverage(text, min_evidence=1)
         self.assertEqual(report["candidate_occurrences"], 7)
-        self.assertEqual(report["carrier_occurrences"], 7)
-        self.assertEqual(report["channels"]["pinyin"]["candidate_occurrences"], 1)
-        self.assertEqual(report["channels"]["strokes"]["candidate_occurrences"], 4)
-        self.assertEqual(report["channels"]["radicals"]["candidate_occurrences"], 2)
+        self.assertEqual(report["carrier_occurrences"], 6)
+        self.assertEqual(report["channels"]["pinyin"]["candidate_occurrences"], 3)
+        self.assertEqual(report["channels"]["strokes"]["candidate_occurrences"], 2)
+        self.assertEqual(report["channels"]["radicals"]["candidate_occurrences"], 1)
         self.assertTrue(report["channels"]["pinyin"]["meets_min_evidence"])
 
     def test_jsonl_loader_and_aggregate_report(self):

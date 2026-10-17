@@ -27,7 +27,7 @@ class EvaluationTests(unittest.TestCase):
     def test_optional_independent_method_reports_each_channel(self):
         report = evaluate([("long", _demo_text())], seed=42, trials=1, include_independent=True)
         method = report["methods"]["feature-channels"]
-        self.assertEqual(method["eligible_group_count"], 14)
+        self.assertEqual(method["eligible_group_count"], 19)
         self.assertEqual(set(method["channels"]), {"pinyin", "strokes", "radicals"})
         for channel in method["channels"].values():
             self.assertIn("clean", channel["conditions"])
@@ -42,7 +42,7 @@ class EvaluationTests(unittest.TestCase):
         marker = FeatureWatermarker(bytes(range(32)))
         text = marker.embed(_demo_text()).text
         detection = marker.detect(attack(text, "sentence_delete_20pct", random.Random(42)))
-        self.assertEqual(detection.evidence_count, 30)
+        self.assertEqual(detection.evidence_count, 20)
         self.assertEqual(detection.hit_rate, 1)
 
     def test_load_jsonl_and_reject_invalid_corpora(self):

@@ -36,7 +36,9 @@ class FeatureWatermarkTests(unittest.TestCase):
         self.assertEqual(EXPRESSION_FEATURES["换言之"].strokes, (10, 7, 3))
         self.assertEqual(EXPRESSION_FEATURES["也就是说"].pinyin, ("ye3", "jiu4", "shi4", "shuo1"))
         self.assertEqual(EXPRESSION_FEATURES["总的来说"].radicals[-1], ("149'",))
-        self.assertEqual(len(feature_catalog()["eligible_groups"]), 7)
+        self.assertEqual(len(feature_catalog()["eligible_groups"]), 9)
+        self.assertEqual(EXPRESSION_FEATURES["增加"].pinyin, ("zeng1", "jia1"))
+        self.assertEqual(EXPRESSION_FEATURES["存储"].strokes, (6, 12))
 
     def test_all_channels_support_independent_blind_detection(self):
         for channel in FEATURE_CHANNELS:
@@ -90,7 +92,7 @@ class FeatureWatermarkTests(unittest.TestCase):
     def test_intact_sentence_excerpt_and_whitespace(self):
         text = self.marker.embed(self.original).text
         excerpt = "\n".join(text.splitlines()[2:10])
-        detection = self.marker.detect(excerpt)
+        detection = self.marker.detect(excerpt, min_evidence=10)
         self.assertEqual(detection.verdict, "watermark_supported")
         self.assertEqual(detection.hit_rate, 1)
         self.assertEqual(self.marker.detect(text).hit_rate, self.marker.detect(text.replace("，", "， ")).hit_rate)
