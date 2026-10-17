@@ -5,8 +5,25 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from app.services.watermark.cli import _demo_text, main
+
+
+class FakeChatResponse:
+    def __init__(self, text):
+        self.payload = json.dumps(
+            {"choices": [{"message": {"content": text}}]}, ensure_ascii=False
+        ).encode("utf-8")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def read(self, _limit=-1):
+        return self.payload
 
 
 class CliTests(unittest.TestCase):
@@ -143,6 +160,34 @@ class CliTests(unittest.TestCase):
         data = json.loads(report)
         self.assertEqual(data["documents"], 1)
         self.assertEqual(data["channels"]["pinyin"]["documents_meeting_min_evidence"], 1)
+
+    def test_generate_corpus_uses_deepseek_configuration_and_writes_manifest(self):
+        text = "提高访问控制策略的清晰度，可以增加审计记录并降低误配风险。"
+
+        def fake_urlopen(request, timeout):
+            self.assertEqual(request.full_url, "https://api.deepseek.com/chat/completions")
+            self.assertEqual(request.headers["Authorization"], "Bearer test-secret")
+            return FakeChatResponse(text)
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "controlled.jsonl"
+            manifest = Path(directory) / "controlled.manifest.json"
+            with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test-secret"}), patch(
+                "app.services.corpus.generator.urllib.request.urlopen", fake_urlopen
+            ):
+                code, report, errors = self.run_cli([
+                    "generate-corpus", "--topic", "访问控制", "--group", "g01",
+                    "--group", "g17", "--output", str(output),
+                    "--manifest-output", str(manifest), "--min-chars", "20",
+                    "--max-chars", "120", "--temperature", "0",
+                ])
+            self.assertEqual(code, 0, errors)
+            self.assertEqual(json.loads(report)["samples"], 1)
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8"))["id"], "deepseek-0001")
+            self.assertEqual(
+                json.loads(manifest.read_text(encoding="utf-8"))["request"]["group_ids"],
+                ["g01", "g17"],
+            )
 
     def test_embed_can_write_audit_record(self):
         with tempfile.TemporaryDirectory() as directory:
