@@ -4,7 +4,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-LEXICON_VERSION = "zh-expressions-v1"
+LEXICON_VERSION = "zh-expressions-v2"
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,15 @@ GROUPS = (
     ExpressionGroup("g14", ("显著", "明显")),
     ExpressionGroup("g15", ("尤其", "特别")),
     ExpressionGroup("g16", ("通常", "一般")),
+    # Technical-document pairs selected for stable meaning and broad usage.
+    ExpressionGroup("g17", ("增加", "增添")),
+    ExpressionGroup("g18", ("包含", "包括")),
+    ExpressionGroup("g19", ("建立", "构建")),
+    ExpressionGroup("g20", ("分析", "解析")),
+    ExpressionGroup("g21", ("保存", "存储")),
+    ExpressionGroup("g22", ("验证", "校验")),
+    ExpressionGroup("g23", ("应用", "运用")),
+    ExpressionGroup("g24", ("选择", "选用")),
 )
 
 WORD_TO_GROUP = {word: group for group in GROUPS for word in group.alternatives}

@@ -157,7 +157,7 @@ def evaluate(
             }
         methods[method] = method_report
     return {
-        "evaluation_version": "fixed-key-smoke-v1",
+        "evaluation_version": "fixed-key-smoke-v2",
         "seed": seed, "key_trials": trials, "documents": len(samples),
         "key_policy": "public deterministic experiment keys; never use for publication",
         "reviewer": "mechanical; semantic quality has not been assessed",

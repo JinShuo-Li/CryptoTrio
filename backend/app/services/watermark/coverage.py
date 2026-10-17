@@ -125,7 +125,7 @@ def coverage_report(
             / len(entries),
         }
     return {
-        "coverage_version": "independent-carriers-v1",
+        "coverage_version": "independent-carriers-v2",
         "documents": len(analyses),
         "min_evidence": min_evidence,
         "corpus_sm3": hashlib.new(

@@ -20,7 +20,7 @@ from .lexicon import (
 from .unihan_subset import CHARACTER_SHAPES, UNICODE_VERSION
 
 FEATURE_ALGORITHM_VERSION = "lexical-feature-hmac-sm3-v1"
-FEATURE_VERSION = "mandarin-unihan17-v1"
+FEATURE_VERSION = "mandarin-unihan17-v2"
 BASE_FEATURE_CHANNELS = ("joint", "pinyin", "strokes", "radicals")
 FEATURE_CHANNELS = BASE_FEATURE_CHANNELS
 ALL_FEATURE_CHANNELS = (*BASE_FEATURE_CHANNELS, "ensemble")
@@ -29,11 +29,11 @@ ALL_FEATURE_CHANNELS = (*BASE_FEATURE_CHANNELS, "ensemble")
 # A carrier occurrence belongs to one owner, so applying one channel cannot
 # overwrite a replacement made by another channel.
 INDEPENDENT_FEATURE_CHANNELS = ("pinyin", "strokes", "radicals")
-INDEPENDENT_FEATURE_VERSION = "independent-carriers-v1"
+INDEPENDENT_FEATURE_VERSION = "independent-carriers-v2"
 INDEPENDENT_CHANNEL_GROUPS = {
-    "pinyin": frozenset(("g02", "g04", "g06", "g07", "g13")),
-    "strokes": frozenset(("g01", "g03", "g08", "g14", "g16")),
-    "radicals": frozenset(("g10", "g11", "g12", "g15")),
+    "pinyin": frozenset(("g03", "g10", "g11", "g12", "g13", "g15", "g22")),
+    "strokes": frozenset(("g01", "g08", "g09", "g17", "g18", "g19", "g24")),
+    "radicals": frozenset(("g04", "g06", "g07", "g14", "g16")),
 }
 
 
@@ -63,6 +63,14 @@ _PINYIN = {
     "显著": "xian3 zhu4", "明显": "ming2 xian3",
     "尤其": "you2 qi2", "特别": "te4 bie2",
     "通常": "tong1 chang2", "一般": "yi1 ban1",
+    "增加": "zeng1 jia1", "增添": "zeng1 tian1",
+    "包含": "bao1 han2", "包括": "bao1 kuo4",
+    "建立": "jian4 li4", "构建": "gou4 jian4",
+    "分析": "fen1 xi1", "解析": "jie3 xi1",
+    "保存": "bao3 cun2", "存储": "cun2 chu3",
+    "验证": "yan4 zheng4", "校验": "jiao4 yan4",
+    "应用": "ying4 yong4", "运用": "yun4 yong4",
+    "选择": "xuan3 ze2", "选用": "xuan3 yong4",
 }
 
 EXPRESSION_FEATURES = {

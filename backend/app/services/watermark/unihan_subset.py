@@ -1,4 +1,4 @@
-"""Pinned Unihan 17.0 subset for the 32 built-in candidate expressions.
+"""Pinned Unihan 17.0 subset for the 48 built-in candidate expressions.
 
 Source: https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip
 Properties: first kTotalStrokes value (G source) and all kRSUnicode values.
@@ -105,4 +105,27 @@ CHARACTER_SHAPES: dict[str, tuple[int, tuple[str, ...]]] = {
     '采': (8, ('165',)),
     '降': (8, ('170',)),
     '高': (10, ('189',)),
+    # Added in the v2 technical-expression expansion.
+    '增': (15, ('32.12',)),
+    '加': (5, ('19.3',)),
+    '添': (11, ('85.8',)),
+    '包': (5, ('20.3',)),
+    '含': (7, ('30.4',)),
+    '括': (9, ('64.6',)),
+    '建': (9, ('54.6',)),
+    '立': (5, ('117',)),
+    '构': (8, ('75.4',)),
+    '分': (4, ('18.2',)),
+    '析': (8, ('75.4',)),
+    '解': (13, ('148.6',)),
+    '保': (9, ('9.7',)),
+    '存': (6, ('39.3',)),
+    '储': (12, ('9.10',)),
+    '验': (10, ("187'.7",)),
+    '证': (7, ("149'.5",)),
+    '校': (10, ('415.11', '415.20')),
+    '应': (7, ('53.4',)),
+    '运': (7, ('162.4',)),
+    '选': (9, ('162.6',)),
+    '择': (8, ('64.5',)),
 }
