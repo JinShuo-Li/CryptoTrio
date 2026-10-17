@@ -1,0 +1,64 @@
+{
+  "dataset_id": "wikimedia-zh-v1",
+  "description": "Small Chinese coverage corpus downloaded from Wikimedia Chinese Wikipedia.",
+  "source": "Wikimedia Chinese Wikipedia",
+  "license": "CC BY-SA 4.0; retain attribution and share-alike terms when redistributing.",
+  "api": "https://zh.wikipedia.org/w/api.php",
+  "api_parameters": "action=query&prop=extracts&explaintext=1&format=json&formatversion=2",
+  "fetched_at": "2026-10-17T13:24:37+00:00",
+  "normalization": "Unicode NFKC, repeated blank lines collapsed",
+  "max_characters_per_record": 16000,
+  "truncation": "Long extracts are cut at the last sentence boundary before the limit so context-edit evaluation stays within 20,000 characters.",
+  "records": [
+    {
+      "id": "artificial-intelligence",
+      "title": "人工智能",
+      "source_url": "https://zh.wikipedia.org/wiki/人工智能",
+      "source_characters": 16842,
+      "characters": 15950,
+      "truncated": true,
+      "sha256": "9fa6908de8298a179d3ea06a0a610102f19e7e6a83b6be5ad0b34f7c507d8b7d",
+      "pageid": 317
+    },
+    {
+      "id": "machine-learning",
+      "title": "机器学习",
+      "source_url": "https://zh.wikipedia.org/wiki/机器学习",
+      "source_characters": 7971,
+      "characters": 7971,
+      "truncated": false,
+      "sha256": "9f6a40f99ed90c12115ddff890f68c6e8fd84cdfccdee774162ac98ba0fd1142",
+      "pageid": 8495
+    },
+    {
+      "id": "cryptography",
+      "title": "密码学",
+      "source_url": "https://zh.wikipedia.org/wiki/密码学",
+      "source_characters": 12809,
+      "characters": 12809,
+      "truncated": false,
+      "sha256": "07d2dbfcede3dc65fe3b1e59071c71ce2edf26dc6da309f7f33c0bbf683eb4cd",
+      "pageid": 18506
+    },
+    {
+      "id": "information-theory",
+      "title": "信息论",
+      "source_url": "https://zh.wikipedia.org/wiki/信息论",
+      "source_characters": 18220,
+      "characters": 15098,
+      "truncated": true,
+      "sha256": "729d95ae618d3a91bff55c9ad72123bd2042d8f6513a7ad50524fb2b3ad88e01",
+      "pageid": 3897
+    },
+    {
+      "id": "software-engineering",
+      "title": "软件工程",
+      "source_url": "https://zh.wikipedia.org/wiki/软件工程",
+      "source_characters": 4923,
+      "characters": 4923,
+      "truncated": false,
+      "sha256": "67b5db6af38f22956493744f8d817e6691584bbdb41db03c542493872abf0182",
+      "pageid": 3857
+    }
+  ]
+}
