@@ -103,7 +103,7 @@ Keys and generated outputs are ignored by Git. Existing key and output files are
 
 See the [watermark guide](docs/watermark.md) for optional model review, programmatic use, detection fields, and limitations. The [original proposal](docs/proposal.md) records future goals. Optional model authentication is documented in [`.env.example`](.env.example); export the variable before running the CLI, which does not automatically load `.env`.
 
-For controlled carrier experiments, see [controlled corpus generation](docs/corpus-generation.md). The DeepSeek-backed generator requires `DEEPSEEK_API_KEY` and writes a JSONL corpus with a reproducibility manifest.
+For controlled carrier experiments, see [controlled corpus generation](docs/corpus-generation.md). The DeepSeek-backed generator requires `DEEPSEEK_API_KEY` and writes a JSONL corpus with a reproducibility manifest. The repository-level demo script can run generation, coverage, embedding, and detection in one command.
 
 The `analyze` command exposes deterministic text statistics for calibration,
 and `embed --audit-output [file]` writes an HMAC-SM3 integrity record with text

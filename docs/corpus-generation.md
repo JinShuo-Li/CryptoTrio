@@ -62,3 +62,41 @@ before drawing conclusions about real-world detection rates.
 The generator uses the same fixed expression lexicon as the watermark
 implementation. When the lexicon version changes, regenerate the controlled
 corpus and keep its manifest with the experiment results.
+
+## Complete demonstration
+
+The repository-level script
+`scripts/controlled_pipeline_demo.py` runs the complete demonstration:
+
+1. Generate controlled samples or use the offline fixture.
+2. Measure pinyin, stroke, and radical carrier coverage.
+3. Create a private watermark key.
+4. Embed independent feature-channel watermarks.
+5. Detect every watermarked sample and write a summary.
+
+With a DeepSeek key, run it from the repository root:
+
+```bash
+export DEEPSEEK_API_KEY='[your DeepSeek API key]'
+python3 scripts/controlled_pipeline_demo.py \
+  --topic '企业数据访问控制' \
+  --groups g01,g04,g22 \
+  --count 2 \
+  --output-dir outputs/controlled-demo
+```
+
+For a no-network rehearsal, use the same pipeline with a deterministic local
+fixture:
+
+```bash
+python3 scripts/controlled_pipeline_demo.py \
+  --offline \
+  --output-dir outputs/controlled-demo-offline
+```
+
+The script prints one line for each stage. Its output directory contains the
+JSONL corpus, the corpus manifest, coverage statistics, the private key, source
+and watermarked text for every sample, one detection report per sample, and
+`pipeline-report.json`. The key is generated with restrictive file permissions
+and is never printed. Existing output directories are rejected to avoid
+accidentally replacing experiment artifacts.
