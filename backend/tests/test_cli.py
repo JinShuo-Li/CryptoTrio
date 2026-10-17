@@ -80,11 +80,49 @@ class CliTests(unittest.TestCase):
             self.assertEqual(code, 0, errors)
             self.assertEqual(json.loads(report)["watermarked_detection"]["hit_rate"], 1)
 
+    def test_independent_feature_channel_pipeline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            key = Path(directory) / "independent.key"
+            output = Path(directory) / "independent.txt"
+            key.write_bytes(bytes(range(32)))
+            selection = [
+                "--scheme", "feature-channels", "--key-file", str(key),
+            ]
+            code, report, errors = self.run_cli(
+                ["embed", *selection, "--text", _demo_text(), "--output", str(output)]
+            )
+            self.assertEqual(code, 0, errors)
+            data = json.loads(report)
+            self.assertEqual(data["detection"]["verdict"], "watermark_supported")
+            self.assertEqual(
+                set(data["channel_edits"]),
+                {"pinyin", "strokes", "radicals"},
+            )
+            self.assertEqual(
+                set(data["detection"]["channels"]),
+                {"pinyin", "strokes", "radicals"},
+            )
+            code, report, errors = self.run_cli(
+                ["detect", *selection, "--input", str(output)]
+            )
+            self.assertEqual(code, 0, errors)
+            self.assertEqual(json.loads(report)["hit_rate"], 1)
+
     def test_feature_catalog_does_not_require_key(self):
         code, report, errors = self.run_cli(["feature-catalog", "--feature-channel", "radicals"])
         self.assertEqual(code, 0, errors)
         self.assertEqual(json.loads(report)["unicode_version"], "17.0.0")
         self.assertTrue(json.loads(report)["eligible_groups"])
+
+    def test_independent_feature_catalog_does_not_require_key(self):
+        code, report, errors = self.run_cli(
+            ["feature-catalog", "--feature-channel", "independent"]
+        )
+        self.assertEqual(code, 0, errors)
+        self.assertEqual(
+            set(json.loads(report)["channels"]),
+            {"pinyin", "strokes", "radicals"},
+        )
 
     def test_analyze_reports_text_statistics(self):
         code, report, errors = self.run_cli(["analyze", "--text", "此外，提高效率。"])
