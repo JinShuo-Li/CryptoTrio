@@ -131,6 +131,19 @@ class CliTests(unittest.TestCase):
         self.assertEqual(data["sentence_count"], 1)
         self.assertGreater(data["candidate_expression_count"], 0)
 
+    def test_coverage_reports_jsonl_carriers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "corpus.jsonl"
+            source.write_text(
+                json.dumps({"id": "one", "text": "因此采用方案提高效率。"}, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            code, report, errors = self.run_cli(["coverage", "--input", str(source), "--min-evidence", "1"])
+        self.assertEqual(code, 0, errors)
+        data = json.loads(report)
+        self.assertEqual(data["documents"], 1)
+        self.assertEqual(data["channels"]["pinyin"]["documents_meeting_min_evidence"], 1)
+
     def test_embed_can_write_audit_record(self):
         with tempfile.TemporaryDirectory() as directory:
             key = Path(directory) / "secret.key"

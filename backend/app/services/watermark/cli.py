@@ -20,6 +20,7 @@ from .features import (
     feature_catalog,
     independent_feature_catalog,
 )
+from .coverage import coverage_report, load_samples
 from app.core.crypto import generate_key
 from .reviewer import LocalModelReviewer, MechanicalReviewer, Reviewer
 from .text_features import extract_text_features
@@ -139,6 +140,12 @@ def _build_parser() -> argparse.ArgumentParser:
     analyze_parser = subparsers.add_parser("analyze", help="Extract descriptive text statistics without embedding.")
     _add_text_args(analyze_parser)
 
+    coverage_parser = subparsers.add_parser(
+        "coverage", help="Report public carrier coverage for a JSONL corpus."
+    )
+    coverage_parser.add_argument("--input", required=True, help="JSONL corpus with {id, text} rows.")
+    coverage_parser.add_argument("--min-evidence", type=int, default=20)
+
     audit_parser = subparsers.add_parser("verify-audit", help="Verify an audit JSON record.")
     audit_parser.add_argument("--input", required=True, help="Audit JSON file.")
     audit_parser.add_argument("--key-file", required=True, help="Watermark key used for the audit MAC.")
@@ -224,6 +231,10 @@ def main(argv: list[str] | None = None) -> int:
             _json_print(catalog)
         elif args.command == "analyze":
             _json_print(extract_text_features(_read_text(args)).as_dict())
+        elif args.command == "coverage":
+            report = coverage_report(load_samples(args.input), args.min_evidence)
+            report["input"] = str(Path(args.input))
+            _json_print(report)
         elif args.command == "verify-audit":
             with Path(args.input).open(encoding="utf-8") as source:
                 audit = json.load(source)
