@@ -145,7 +145,7 @@ Omit `reviewer` for the mechanical offline baseline. Detection uses `marker.dete
 
 | Module | Responsibility |
 | --- | --- |
-| `backend/app/services/watermark/lexicon.py` | 16 fixed expression groups, sentence splitting, normalization |
+| `backend/app/services/watermark/lexicon.py` | 24 fixed expression groups, sentence splitting, normalization |
 | `backend/app/core/crypto.py` | Random keys and OpenSSL-backed HMAC-SM3 |
 | `backend/app/services/watermark/core.py` | Candidates, embedding, blind detection, evidence deduplication |
 | `backend/app/services/watermark/reviewer.py` | Mechanical baseline and model HTTP adapter |

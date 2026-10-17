@@ -27,12 +27,12 @@ python3 -m app.services.watermark demo --scheme features --key-file .watermark-f
 The wrong-key probe in either demo uses a fresh random key. Use the same
 `--feature-channel` for embedding and detection:
 
-| Channel | Public signature | Usable expression groups out of 16 |
+| Channel | Public signature | Usable expression groups out of 24 |
 | --- | --- | --- |
-| `joint` (default) | Pinyin, strokes, and radical indices | 7 |
-| `pinyin` | Ordered word-level pinyin syllables with tones | 10 |
-| `strokes` | Ordered character stroke counts | 6 |
-| `radicals` | Ordered sets of dictionary radical indices | 5 |
+| `joint` (default) | Pinyin, strokes, and radical indices | 9 |
+| `pinyin` | Ordered word-level pinyin syllables with tones | 13 |
+| `strokes` | Ordered character stroke counts | 9 |
+| `radicals` | Ordered sets of dictionary radical indices | 13 |
 
 For example, append `--feature-channel pinyin` to both commands. Inspect all
 expression features, codes, and eligibility without a key:
@@ -83,9 +83,17 @@ The default mechanical reviewer accepts proposed replacements. It does not
 establish semantic equivalence or naturalness; research experiments need human
 review or a separately evaluated model reviewer.
 
+Version 2 expands the fixed lexicon with technical-document pairs for increase,
+containment, construction, analysis, storage, verification, application, and
+selection. The public feature hash still produces collisions for some new pairs;
+those pairs remain available to the lexical scheme but are excluded from the
+corresponding feature channel. The independent mode assigns 19 eligible groups
+to one owner channel each, with seven pinyin owners, seven stroke owners, and
+five radical owners.
+
 ## Algorithm and limits
 
-1. Recognize the existing 16 expression pairs. Arbitrary Chinese characters
+1. Recognize the existing 24 expression pairs. Arbitrary Chinese characters
    are not interchangeable carriers.
 2. Obtain a public feature signature, serialize it with the feature version
    and channel, and take one bit of its SM3 digest.
@@ -119,12 +127,12 @@ the original configuration.
 
 ## Data and provenance
 
-The 32 word readings are curated Mandarin dictionary readings. They include
+The 48 word readings are curated Mandarin dictionary readings. They include
 whole syllables and tones, with `5` for neutral tone and no tone sandhi.
 Contextual readings such as `jiang4` in 降低 and `zhu4` in 显著 are fixed at
 expression level. There is no general-purpose polyphonic disambiguator.
 
-The 56 character records in `unihan_subset.py` come from the official
+The 78 character records in `unihan_subset.py` come from the official
 [Unihan 17.0.0 archive](https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip):
 
 - The first `kTotalStrokes` value supplies each character's stroke count.

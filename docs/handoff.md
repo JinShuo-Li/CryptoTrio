@@ -49,10 +49,10 @@ From `backend/`:
 python3 -m unittest discover -s tests -v
 ```
 
-At handoff, all 48 tests passed. The test suite covers SM3 and SM2 support,
+At handoff, all 59 tests passed. The test suite covers SM3 and SM2 support,
 blind detection, deterministic embedding, excerpts and repeated text,
-wrong-key behavior, feature channels, text statistics, audit integrity, CLI
-file handling, and reproducible evaluation.
+wrong-key behavior, feature channels, carrier coverage, text statistics, audit
+integrity, CLI file handling, and reproducible evaluation.
 
 ## Recommended next work
 
