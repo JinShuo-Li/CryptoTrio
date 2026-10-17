@@ -7,6 +7,13 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from app.services.corpus import (
+    DEFAULT_BASE_URL,
+    DEFAULT_MODEL,
+    CorpusGenerationConfig,
+    DeepSeekCorpusGenerator,
+    write_corpus,
+)
 from .core import Watermarker
 from .audit import (
     create_audit_record, sign_audit_record, verify_audit_record,
@@ -146,6 +153,31 @@ def _build_parser() -> argparse.ArgumentParser:
     coverage_parser.add_argument("--input", required=True, help="JSONL corpus with {id, text} rows.")
     coverage_parser.add_argument("--min-evidence", type=int, default=20)
 
+    corpus_parser = subparsers.add_parser(
+        "generate-corpus", help="Generate controlled Chinese carrier text with DeepSeek."
+    )
+    corpus_parser.add_argument("--topic", required=True, help="Topic for the generated text.")
+    corpus_parser.add_argument(
+        "--group", dest="group_ids", action="append", required=True,
+        help="Target expression group, repeat for multiple groups (for example --group g01).",
+    )
+    corpus_parser.add_argument("--output", required=True, help="Output JSONL corpus file.")
+    corpus_parser.add_argument(
+        "--manifest-output", help="Metadata manifest; defaults to [output].manifest.json."
+    )
+    corpus_parser.add_argument("--count", type=int, default=1)
+    corpus_parser.add_argument("--min-chars", type=int, default=300)
+    corpus_parser.add_argument("--max-chars", type=int, default=800)
+    corpus_parser.add_argument("--style", default="中文技术说明文")
+    corpus_parser.add_argument("--temperature", type=float, default=0.7)
+    corpus_parser.add_argument("--max-attempts", type=int, default=3)
+    corpus_parser.add_argument("--seed", type=int)
+    corpus_parser.add_argument("--model", default=os.environ.get("DEEPSEEK_MODEL", DEFAULT_MODEL))
+    corpus_parser.add_argument(
+        "--base-url", default=os.environ.get("DEEPSEEK_BASE_URL", DEFAULT_BASE_URL),
+    )
+    corpus_parser.add_argument("--timeout", type=float, default=60)
+
     audit_parser = subparsers.add_parser("verify-audit", help="Verify an audit JSON record.")
     audit_parser.add_argument("--input", required=True, help="Audit JSON file.")
     audit_parser.add_argument("--key-file", required=True, help="Watermark key used for the audit MAC.")
@@ -235,6 +267,41 @@ def main(argv: list[str] | None = None) -> int:
             report = coverage_report(load_samples(args.input), args.min_evidence)
             report["input"] = str(Path(args.input))
             _json_print(report)
+        elif args.command == "generate-corpus":
+            api_key = os.environ.get("DEEPSEEK_API_KEY")
+            if not api_key:
+                raise ValueError("DEEPSEEK_API_KEY must be set for generate-corpus")
+            config = CorpusGenerationConfig(
+                topic=args.topic,
+                group_ids=tuple(args.group_ids),
+                count=args.count,
+                min_chars=args.min_chars,
+                max_chars=args.max_chars,
+                style=args.style,
+                temperature=args.temperature,
+                max_attempts=args.max_attempts,
+                seed=args.seed,
+            )
+            generator = DeepSeekCorpusGenerator(
+                api_key=api_key,
+                model=args.model,
+                base_url=args.base_url,
+                timeout=args.timeout,
+            )
+            samples = generator.generate(config)
+            manifest_path = args.manifest_output or str(
+                Path(args.output).with_suffix(".manifest.json")
+            )
+            write_corpus(samples, args.output, manifest_path, config, args.base_url)
+            _json_print(
+                {
+                    "output": str(Path(args.output)),
+                    "manifest": str(Path(manifest_path)),
+                    "samples": len(samples),
+                    "model": args.model,
+                    "target_groups": list(config.group_ids),
+                }
+            )
         elif args.command == "verify-audit":
             with Path(args.input).open(encoding="utf-8") as source:
                 audit = json.load(source)
