@@ -117,7 +117,11 @@ evaluation is synthetic; it does not establish real-world detection rates.
 The `feature-channels` scheme gives pinyin, stroke, and radical carriers
 separate owner groups and reports per-channel detection scores; it is intended
 for controlled channel experiments and still uses the fixed expression lexicon.
+Use `python3 -m app.services.watermark coverage --input [corpus.jsonl]` to
+measure carrier coverage before expanding that lexicon, and add
+`--include-independent` to the reproducible evaluator to include all three
+independent channels.
 
 ## Status
 
-Working Python watermark prototype migrated from AIGC: HMAC-SM3 expression selection, embedding, blind detection, optional model review, CLI, sample text, text statistics, audit records, SM2 audit signatures, and 48 unit tests. A fixed-key feature baseline, ensemble channel, and reproducible paired evaluation are available; style/VAE key routing is not implemented. Detection thresholds remain uncalibrated; the feature baseline's analytical null p-value is not a source probability. The offline demo uses mechanical substitutions without semantic review. Web APIs, SM4 storage, error-correcting codes, and statistical calibration remain planned. See [AGENTS.md](AGENTS.md) for contributor and agent guidance.
+Working Python watermark prototype migrated from AIGC: HMAC-SM3 expression selection, embedding, blind detection, optional model review, CLI, sample text, text statistics, audit records, SM2 audit signatures, and 59 unit tests. A fixed-key feature baseline, independently controlled channels, ensemble channel, and reproducible paired evaluation are available; style/VAE key routing is not implemented. Detection thresholds remain uncalibrated; the feature baseline's analytical null p-value is not a source probability. The offline demo uses mechanical substitutions without semantic review. Web APIs, SM4 storage, error-correcting codes, and statistical calibration remain planned. See [AGENTS.md](AGENTS.md) for contributor and agent guidance.

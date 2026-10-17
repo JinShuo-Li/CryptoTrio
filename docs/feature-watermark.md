@@ -155,13 +155,29 @@ prototype thresholds, not this p-value.
 From `backend/`:
 
 ```bash
-python3 -m app.services.watermark.evaluate --seed 42 --trials 4
+python3 -m app.services.watermark.evaluate --seed 42 --trials 4 --include-independent
 ```
 
-This compares the lexical scheme and all four feature channels on 25 synthetic
-inputs with four key trials (100 document/key pairs per method). Experiment
-keys are public, seed-derived values and must never be used for publication.
-Outputs include a corpus SM3 digest and versions.
+The `--include-independent` report adds the `feature-channels` method and
+breaks its results down into pinyin, stroke, and radical subchannels. Before
+choosing new carriers, inspect their public coverage in the same corpus:
+
+```bash
+python3 -m app.services.watermark coverage \
+  --input examples/corpus/wikimedia-zh.jsonl
+```
+
+Coverage counts candidate occurrences and deduplicated evidence without a
+secret key. `documents_meeting_min_evidence` shows how often a channel can
+make a decision with the configured evidence floor; it does not measure
+detection accuracy.
+
+By default, this compares the lexical scheme and the four legacy feature
+channels on 25 synthetic inputs with four key trials (100 document/key pairs
+per method). Passing `--include-independent` adds the separately controlled
+`feature-channels` method. Experiment keys are public, seed-derived values and
+must never be used for publication. Outputs include a corpus SM3 digest and
+versions.
 
 Conditions include original unwatermarked text, clean watermarked text,
 wrong-key detection, whole-sentence deletion (20%, rounded down), Han-character

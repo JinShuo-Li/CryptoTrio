@@ -27,7 +27,10 @@ research benchmark or a license for arbitrary third-party text.
 From `backend/`:
 
 ```bash
+python3 -m app.services.watermark coverage \
+  --input examples/corpus/wikimedia-zh.jsonl
+
 python3 -m app.services.watermark.evaluate \
   --input examples/corpus/wikimedia-zh.jsonl \
-  --seed 42 --trials 4
+  --seed 42 --trials 4 --include-independent
 ```
