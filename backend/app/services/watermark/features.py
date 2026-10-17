@@ -4,11 +4,19 @@ import hashlib
 import hmac
 import json
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from functools import lru_cache
 
-from .core import DetectionResult, Watermarker
-from .lexicon import GROUPS, LEXICON_VERSION, ExpressionGroup, WORD_TO_GROUP
+from .core import DetectionResult, EmbedResult, Watermarker
+from .lexicon import (
+    EXPRESSION_PATTERN,
+    GROUPS,
+    LEXICON_VERSION,
+    SENTENCE_PATTERN,
+    ExpressionGroup,
+    WORD_TO_GROUP,
+    canonicalize,
+)
 from .unihan_subset import CHARACTER_SHAPES, UNICODE_VERSION
 
 FEATURE_ALGORITHM_VERSION = "lexical-feature-hmac-sm3-v1"
@@ -16,6 +24,17 @@ FEATURE_VERSION = "mandarin-unihan17-v1"
 BASE_FEATURE_CHANNELS = ("joint", "pinyin", "strokes", "radicals")
 FEATURE_CHANNELS = BASE_FEATURE_CHANNELS
 ALL_FEATURE_CHANNELS = (*BASE_FEATURE_CHANNELS, "ensemble")
+
+# These channels are deliberately kept separate in the orthogonal mode below.
+# A carrier occurrence belongs to one owner, so applying one channel cannot
+# overwrite a replacement made by another channel.
+INDEPENDENT_FEATURE_CHANNELS = ("pinyin", "strokes", "radicals")
+INDEPENDENT_FEATURE_VERSION = "independent-carriers-v1"
+INDEPENDENT_CHANNEL_GROUPS = {
+    "pinyin": frozenset(("g02", "g04", "g06", "g07", "g13")),
+    "strokes": frozenset(("g01", "g03", "g08", "g14", "g16")),
+    "radicals": frozenset(("g10", "g11", "g12", "g15")),
+}
 
 
 @dataclass(frozen=True)
@@ -99,6 +118,39 @@ def feature_groups(channel: str = "joint") -> set[str]:
     }
 
 
+def independent_feature_catalog() -> dict[str, object]:
+    """Describe the fixed, non-overlapping carrier ownership map.
+
+    The map is intentionally explicit instead of assigning groups dynamically
+    from feature collisions.  This makes experiments reproducible and gives
+    every edit a single feature-channel owner.
+    """
+    return {
+        "feature_version": FEATURE_VERSION,
+        "independent_version": INDEPENDENT_FEATURE_VERSION,
+        "channels": {
+            channel: {
+                "group_ids": sorted(group_ids),
+                "eligible": sorted(group_ids & feature_groups(channel)),
+            }
+            for channel, group_ids in INDEPENDENT_CHANNEL_GROUPS.items()
+        },
+    }
+
+
+for _channel, _group_ids in INDEPENDENT_CHANNEL_GROUPS.items():
+    _invalid_groups = _group_ids - feature_groups(_channel)
+    if _invalid_groups:
+        raise ValueError(
+            f"Independent carrier groups are not eligible for {_channel}: "
+            f"{sorted(_invalid_groups)}"
+        )
+if sum((len(groups) for groups in INDEPENDENT_CHANNEL_GROUPS.values()), 0) != len(
+    set().union(*INDEPENDENT_CHANNEL_GROUPS.values())
+):
+    raise ValueError("Independent feature carrier groups must not overlap.")
+
+
 def feature_catalog(channel: str = "joint") -> dict[str, object]:
     carriers = feature_groups(channel)
     return {
@@ -148,6 +200,18 @@ class FeatureDetectionResult(DetectionResult):
     null_model: str = "independent fair bits; key independent of unwatermarked text"
 
 
+@dataclass(frozen=True)
+class IndependentFeatureDetectionResult(DetectionResult):
+    """Combined result for the orthogonal feature-channel mode."""
+
+    feature_version: str = FEATURE_VERSION
+    independent_version: str = INDEPENDENT_FEATURE_VERSION
+    channel: str = "independent"
+    channels: dict[str, FeatureDetectionResult] = field(default_factory=dict)
+    null_model_p_value: float | None = None
+    null_model: str = "independent fair bits; key independent of unwatermarked text"
+
+
 class FeatureWatermarker(Watermarker):
     """Share anchors, review, edits, and deduplication with the lexical scheme."""
 
@@ -177,4 +241,162 @@ class FeatureWatermarker(Watermarker):
             **asdict(result),
             channel=self.channel,
             null_model_p_value=_binomial_tail(result.hits, result.evidence_count),
+        )
+
+
+class IndependentFeatureWatermarker(Watermarker):
+    """Embed independent feature subchannels without edit interference.
+
+    Each eligible expression group has exactly one owner channel.  The owner
+    gets a domain-separated subkey and controls that occurrence's feature bit.
+    This is intentionally different from ``ensemble``: ensemble combines
+    public feature codes, whereas this class gives each channel its own edits
+    and its own detection score.
+    """
+
+    algorithm_version = "lexical-feature-independent-hmac-sm3-v1"
+
+    def __init__(self, key: bytes):
+        super().__init__(key)
+        self.lexicon_version = (
+            f"{LEXICON_VERSION}:{FEATURE_VERSION}:{INDEPENDENT_FEATURE_VERSION}"
+        )
+        self._channel_keys = {
+            channel: hmac.new(
+                key,
+                b"CryptoTrio feature channel\x00" + channel.encode("ascii"),
+                digestmod="sm3",
+            ).digest()
+            for channel in INDEPENDENT_FEATURE_CHANNELS
+        }
+
+    @staticmethod
+    def channel_for_group(group_id: str) -> str | None:
+        """Return the sole owner of a carrier group, if it has one."""
+        for channel, group_ids in INDEPENDENT_CHANNEL_GROUPS.items():
+            if group_id in group_ids:
+                return channel
+        return None
+
+    def _target_for(self, group: ExpressionGroup, context: str) -> str | None:
+        channel = self.channel_for_group(group.group_id)
+        if channel is None:
+            return None
+        # The public feature code describes the candidate.  The channel
+        # subkey supplies the unpredictable target bit for this sentence.
+        payload = json.dumps(
+            [
+                self.algorithm_version,
+                self.lexicon_version,
+                channel,
+                group.group_id,
+                context,
+            ],
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        expected = hmac.new(
+            self._channel_keys[channel], payload, digestmod="sm3"
+        ).digest()[0] & 1
+        return next(
+            word
+            for word in group.alternatives
+            if feature_code(word, channel) == expected
+        )
+
+    def channel_edit_counts(self, result: EmbedResult) -> dict[str, int]:
+        """Count applied edits by owner channel for reporting and experiments."""
+        counts = {channel: 0 for channel in INDEPENDENT_FEATURE_CHANNELS}
+        for edit in result.edits:
+            channel = self.channel_for_group(edit.group_id)
+            if channel is not None:
+                counts[channel] += 1
+        return counts
+
+    def _detect_channel(
+        self, text: str, channel: str, threshold: float, min_evidence: int
+    ) -> FeatureDetectionResult:
+        """Detect one channel while sharing the lexical anchor rules."""
+        hits = 0
+        occurrences = 0
+        seen: set[tuple[str, str]] = set()
+        for sentence_match in SENTENCE_PATTERN.finditer(text):
+            sentence = sentence_match.group()
+            context = canonicalize(sentence)
+            for match in EXPRESSION_PATTERN.finditer(sentence):
+                source = match.group()
+                group = WORD_TO_GROUP[source]
+                if self.channel_for_group(group.group_id) != channel:
+                    continue
+                occurrences += 1
+                target = self._target_for(group, context)
+                evidence_id = (context, group.group_id)
+                if evidence_id in seen:
+                    continue
+                seen.add(evidence_id)
+                hits += int(source == target)
+        evidence_count = len(seen)
+        hit_rate = hits / evidence_count if evidence_count else None
+        if evidence_count < min_evidence:
+            verdict = "insufficient_evidence"
+        elif hit_rate is not None and hit_rate >= threshold:
+            verdict = "watermark_supported"
+        else:
+            verdict = "not_detected"
+        result = DetectionResult(
+            verdict=verdict,
+            hits=hits,
+            evidence_count=evidence_count,
+            candidate_occurrences=occurrences,
+            hit_rate=hit_rate,
+            threshold=threshold,
+            min_evidence=min_evidence,
+            algorithm_version=self.algorithm_version,
+            lexicon_version=f"{self.lexicon_version}:{channel}",
+        )
+        return FeatureDetectionResult(
+            **asdict(result),
+            channel=channel,
+            null_model_p_value=_binomial_tail(hits, evidence_count),
+        )
+
+    def detect(
+        self, text: str, threshold: float = 0.8, min_evidence: int = 20
+    ) -> IndependentFeatureDetectionResult:
+        """Return per-channel scores and an aggregate decision."""
+        self._validate_text(text)
+        if not 0.5 < threshold <= 1:
+            raise ValueError("threshold must be greater than 0.5 and no more than 1.")
+        if type(min_evidence) is not int or min_evidence < 1:
+            raise ValueError("min_evidence must be a positive integer.")
+        channel_results = {
+            channel: self._detect_channel(text, channel, threshold, min_evidence)
+            for channel in INDEPENDENT_FEATURE_CHANNELS
+        }
+        hits = sum(result.hits for result in channel_results.values())
+        evidence_count = sum(
+            result.evidence_count for result in channel_results.values()
+        )
+        occurrences = sum(
+            result.candidate_occurrences for result in channel_results.values()
+        )
+        hit_rate = hits / evidence_count if evidence_count else None
+        if evidence_count < min_evidence:
+            verdict = "insufficient_evidence"
+        elif hit_rate is not None and hit_rate >= threshold:
+            verdict = "watermark_supported"
+        else:
+            verdict = "not_detected"
+        return IndependentFeatureDetectionResult(
+            verdict=verdict,
+            hits=hits,
+            evidence_count=evidence_count,
+            candidate_occurrences=occurrences,
+            hit_rate=hit_rate,
+            threshold=threshold,
+            min_evidence=min_evidence,
+            algorithm_version=self.algorithm_version,
+            lexicon_version=self.lexicon_version,
+            channels=channel_results,
+            null_model_p_value=_binomial_tail(hits, evidence_count),
         )

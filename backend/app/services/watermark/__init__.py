@@ -5,7 +5,7 @@ from .audit import (
     AuditRecord, create_audit_record, sign_audit_record, verify_audit_record,
     verify_audit_signature,
 )
-from .features import FeatureWatermarker
+from .features import FeatureWatermarker, IndependentFeatureWatermarker
 from .text_features import TextFeatureVector, extract_text_features
 from .reviewer import LocalModelReviewer, MechanicalReviewer
 
@@ -18,6 +18,7 @@ __all__ = [
     "verify_audit_record",
     "verify_audit_signature",
     "FeatureWatermarker",
+    "IndependentFeatureWatermarker",
     "LocalModelReviewer",
     "MechanicalReviewer",
     "Watermarker",
