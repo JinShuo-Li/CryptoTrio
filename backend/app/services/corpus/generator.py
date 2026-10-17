@@ -258,6 +258,7 @@ def write_corpus(
     manifest_path: str | Path,
     config: CorpusGenerationConfig,
     base_url: str,
+    generator_name: str = "deepseek-chat-completions",
 ) -> None:
     """Write JSONL samples and a metadata manifest without exposing the API key."""
 
@@ -272,7 +273,7 @@ def write_corpus(
     manifest_data = {
         "schema_version": CORPUS_SCHEMA_VERSION,
         "lexicon_version": LEXICON_VERSION,
-        "generator": "deepseek-chat-completions",
+        "generator": generator_name,
         "model": samples[0].model if samples else None,
         "base_url": base_url.rstrip("/"),
         "request": asdict(config),
