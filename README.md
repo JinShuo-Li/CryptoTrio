@@ -114,6 +114,9 @@ pinyin, stroke, and radical feature channels. Use `demo --scheme features` from
 `backend/`, or compare it with the lexical scheme using
 `python3 -m app.services.watermark.evaluate --seed 42 --trials 4`. The built-in
 evaluation is synthetic; it does not establish real-world detection rates.
+The `feature-channels` scheme gives pinyin, stroke, and radical carriers
+separate owner groups and reports per-channel detection scores; it is intended
+for controlled channel experiments and still uses the fixed expression lexicon.
 
 ## Status
 

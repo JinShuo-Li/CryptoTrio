@@ -53,6 +53,32 @@ embedded = marker.embed(text)
 detected = FeatureWatermarker(key).detect(embedded.text)
 ```
 
+## Independent feature channels
+
+The `feature-channels` scheme gives the three basic features separate carrier
+groups.  A group has one owner, so a pinyin edit cannot overwrite a stroke or
+radical edit.  Each owner also receives a domain-separated HMAC-SM3 subkey.
+The current fixed ownership map is exposed by `independent_feature_catalog()`:
+
+```bash
+python3 -m app.services.watermark embed \
+  --scheme feature-channels \
+  --key-file .watermark-features.key \
+  --input examples/sample.txt \
+  --output watermarked-independent.txt
+
+python3 -m app.services.watermark detect \
+  --scheme feature-channels \
+  --key-file .watermark-features.key \
+  --input watermarked-independent.txt
+```
+
+The detection result contains an aggregate score and a score for each of the
+`pinyin`, `strokes`, and `radicals` channels.  This mode is the first step
+toward orthogonal feature experiments; it does not make one two-word synonym
+pair carry multiple independent bits.  That requires larger, semantically
+validated candidate pools.
+
 The default mechanical reviewer accepts proposed replacements. It does not
 establish semantic equivalence or naturalness; research experiments need human
 review or a separately evaluated model reviewer.
