@@ -13,7 +13,13 @@ from .audit import (
     verify_audit_signature, write_audit_record,
 )
 from app.core.sm2 import SM2KeyPair
-from .features import ALL_FEATURE_CHANNELS, FeatureWatermarker, feature_catalog
+from .features import (
+    ALL_FEATURE_CHANNELS,
+    FeatureWatermarker,
+    IndependentFeatureWatermarker,
+    feature_catalog,
+    independent_feature_catalog,
+)
 from app.core.crypto import generate_key
 from .reviewer import LocalModelReviewer, MechanicalReviewer, Reviewer
 from .text_features import extract_text_features
@@ -72,12 +78,22 @@ def _add_audit_args(parser: argparse.ArgumentParser) -> None:
 
 
 def _add_scheme_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--scheme", choices=("lexical", "features"), default="lexical")
+    parser.add_argument(
+        "--scheme",
+        choices=("lexical", "features", "feature-channels"),
+        default="lexical",
+        help=(
+            "Watermark scheme; feature-channels gives pinyin, strokes, and "
+            "radicals separate carrier groups."
+        ),
+    )
     parser.add_argument("--feature-channel", choices=ALL_FEATURE_CHANNELS, default="joint",
                         help="Feature signature used by --scheme features.")
 
 
 def _build_marker(args: argparse.Namespace, key: bytes) -> Watermarker:
+    if args.scheme == "feature-channels":
+        return IndependentFeatureWatermarker(key)
     if args.scheme == "features":
         return FeatureWatermarker(key, args.feature_channel)
     return Watermarker(key)
@@ -114,7 +130,11 @@ def _build_parser() -> argparse.ArgumentParser:
     demo_parser.add_argument("--key-file", help="Reuse a fixed key; otherwise generate a temporary one.")
 
     catalog_parser = subparsers.add_parser("feature-catalog", help="Inspect public feature data and usable groups.")
-    catalog_parser.add_argument("--feature-channel", choices=ALL_FEATURE_CHANNELS, default="joint")
+    catalog_parser.add_argument(
+        "--feature-channel",
+        choices=(*ALL_FEATURE_CHANNELS, "independent"),
+        default="joint",
+    )
 
     analyze_parser = subparsers.add_parser("analyze", help="Extract descriptive text statistics without embedding.")
     _add_text_args(analyze_parser)
@@ -172,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
             input_text = _read_text(args)
             result = marker.embed(input_text, _build_reviewer(args))
             report = asdict(result)
+            if isinstance(marker, IndependentFeatureWatermarker):
+                report["channel_edits"] = marker.channel_edit_counts(result)
             detection = marker.detect(result.text)
             report["detection"] = asdict(detection)
             audit = create_audit_record(
@@ -194,7 +216,12 @@ def main(argv: list[str] | None = None) -> int:
             marker = _build_marker(args, _read_key(args.key_file))
             _json_print(asdict(marker.detect(_read_text(args), args.threshold, args.min_evidence)))
         elif args.command == "feature-catalog":
-            _json_print(feature_catalog(args.feature_channel))
+            catalog = (
+                independent_feature_catalog()
+                if args.feature_channel == "independent"
+                else feature_catalog(args.feature_channel)
+            )
+            _json_print(catalog)
         elif args.command == "analyze":
             _json_print(extract_text_features(_read_text(args)).as_dict())
         elif args.command == "verify-audit":
