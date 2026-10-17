@@ -24,6 +24,14 @@ class EvaluationTests(unittest.TestCase):
             self.assertIn("false_positive_rate", method["conditions"]["original"])
             self.assertIn("false_positive_rate", method["conditions"]["wrong_key"])
 
+    def test_optional_independent_method_reports_each_channel(self):
+        report = evaluate([("long", _demo_text())], seed=42, trials=1, include_independent=True)
+        method = report["methods"]["feature-channels"]
+        self.assertEqual(method["eligible_group_count"], 14)
+        self.assertEqual(set(method["channels"]), {"pinyin", "strokes", "radicals"})
+        for channel in method["channels"].values():
+            self.assertIn("clean", channel["conditions"])
+
     def test_summarize_does_not_remove_abstentions_from_denominator(self):
         base = FeatureWatermarker(bytes(range(32))).detect("")
         supported = replace(base, verdict="watermark_supported", hits=20, evidence_count=20, hit_rate=1)
