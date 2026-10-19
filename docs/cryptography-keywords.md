@@ -1,5 +1,37 @@
 # Cryptography keyword review policy
 
+## Cross-batch frequency inventory
+
+To inventory the current original articles across all top-level corpus batches:
+
+```bash
+python3 scripts/watermark_vocabulary_inventory.py \
+  --output-dir outputs/vocabulary-inventory-v2
+```
+
+Each run requires a new output directory. Optional `--input-corpus` accepts one or
+more JSONL files. Exact text duplicates are merged using SM3; controlled records
+with `target_groups` are listed separately to avoid letting keyword quotas bias
+the natural-language ranking. Attack variants, watermarked copies, and nested
+baseline snapshots are not searched as source corpora.
+
+The output includes `report.md`, `analysis.json`, source hashes and deduplication
+metadata in `manifest.json`, and CSV files for frequent 1-8 character Han
+substrings, technical terms, existing groups, and proposed replacement families.
+Substring counts are not Chinese word segmentation; nested matches and fragments
+are included in the full export. Candidate families use longest non-overlapping
+matches within each family. Families can overlap one another, and frequencies do
+not measure independent watermark evidence. Review example contexts and both
+replacement directions before implementing any candidate.
+
+The inventory also identifies existing groups without an independent-channel
+owner. Their selected, deduplicated contexts are coverage diagnostics, not new
+detection results. This script changes no lexicon, carrier weights, channel
+ownership, embedding logic, or thresholds. After adding scripts, an older frozen
+robustness run remains replayable through its own `code_snapshot`.
+
+## Existing keyword policies
+
 Observed domain terminology is registered as keywords for topic selection and
 semantic review. `backend/app/services/corpus/keyword_policy.py` classifies each
 recognized term; corpus analysis exposes counts, example contexts, and policy
