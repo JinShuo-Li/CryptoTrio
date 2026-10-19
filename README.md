@@ -79,7 +79,7 @@ Future web scaffolding can add `backend/app/api/`, `models/`, `schemas/`, and `m
 
 - **Watermarking (the core).** A workable direction is *key-driven synonym substitution*: derive a watermark bitstream from a key (e.g. via SM3 / HMAC), locate replaceable words using a Chinese segmenter and a synonym lexicon, and pick synonyms deterministically from the key. Add an error-correcting code and a synchronization scheme for robustness against edits, and decide detection with a statistical test (z-score / p-value). See [AGENTS.md](AGENTS.md) for more detail.
 - **Cryptography.** Use the Chinese commercial algorithms (SM2 / SM3 / SM4) on the protected paths — not RSA / AES / SHA. Never commit real keys or secrets.
-- **Evaluation.** Keep the detection-rate / false-positive / robustness experiments scriptable so results are reproducible for the final report.
+- **Evaluation.** Keep the detection-rate / false-positive / robustness experiments scriptable so results are reproducible for the final report. See [the robustness workflow](docs/watermark-robustness.md) for frozen baselines, independent attack scripts, and paired reports.
 
 ## Getting started
 
