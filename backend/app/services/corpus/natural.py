@@ -4,6 +4,7 @@ import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Mapping
 
 from .concepts import (
     TOPIC_CONCEPTS,
@@ -14,7 +15,33 @@ from .discovery import discover_vocabulary
 from .generator import DeepSeekCorpusGenerator
 
 
-PROMPT_VERSION = "cryptography-popular-science-v3-concept-coverage"
+PROMPT_VERSION = "cryptography-popular-science-v4-detailed-length-profiles"
+
+# A plan freezes one profile, so every batch can be compared without changing
+# prompts or API limits halfway through generation.
+LENGTH_PROFILES: Mapping[str, Mapping[str, object]] = {
+    "standard": {
+        "min_chars": 700,
+        "max_chars": 1000,
+        "api_max_chars": 1600,
+        "paragraphs": "4至7段",
+        "guidance": "至少展开一个具体例子，并说明一个局限或常见误解。",
+    },
+    "extended": {
+        "min_chars": 1400,
+        "max_chars": 1800,
+        "api_max_chars": 2200,
+        "paragraphs": "6至9段",
+        "guidance": "除主案例外，再加入一个边界情况或决策对比，分别解释前提、过程、结果和局限。",
+    },
+    "long": {
+        "min_chars": 2000,
+        "max_chars": 2400,
+        "api_max_chars": 2800,
+        "paragraphs": "8至12段",
+        "guidance": "从同一场景的两个阶段或两个参与者视角展开，加入一个具体例子、一个常见误解和一个边界情况；每段都推进解释，不要用空话填充。",
+    },
+}
 SYSTEM_PROMPT = (
     "你是一位具有密码学知识的中文科普作者，读者是没有密码学基础的普通大学生。"
     "你的任务是写出可以独立阅读的科普正文，以真实生活中的问题组织解释，"
@@ -78,6 +105,10 @@ def build_article_prompt(
     style: str,
     index: int,
     concept_ids: tuple[str, ...] | None = None,
+    min_chars: int = 700,
+    max_chars: int = 1000,
+    paragraphs: str = "4至7段",
+    paragraph_guidance: str = "至少展开一个具体例子，并说明一个局限或常见误解。",
 ) -> str:
     """Specify audience, scenario, explanation goals, and accuracy boundaries."""
     selected_concepts = concept_ids or TOPIC_CONCEPTS[index]
@@ -106,6 +137,14 @@ def build_article_prompt(
 结尾回到开头的场景，给出读者可以理解的认识或判断，不要突然转为产品推荐。
 以上是逻辑要求，请根据叙述方式自然安排段落，不必按同一模板逐项列出。
 
+【详细展开要求】
+文章需要形成完整的解释链：场景中的问题、参与者和目标 → 必要概念 → 技术过程
+或决策步骤 → 具体例子 → 成功所需的前提 → 不能解决的问题 → 回到场景的判断。
+{paragraph_guidance}
+如果篇幅较长，请通过新的例子、参与者视角、边界条件或取舍来增加信息，不要把同一
+结论换词重复，也不要为了增加字数堆砌算法名称。每一段都应当承担上述链条中的一个
+功能，段落之间要有因果或转折关系。
+
 【本篇准确性检查】
 {TOPIC_GUIDANCE[index]}
 
@@ -125,8 +164,8 @@ def build_article_prompt(
 不编造统计数据、真实机构的操作流程、法规标准条款或参考文献；无需提供引文。
 
 【长度与输出】
-正文目标为700至1000个汉字，尽量控制在约900字，以讲清问题为先。
-自然分段，通常4至7段即可，不使用标题、小标题、编号列表、表格、代码块或复杂数学公式。
+正文目标为{min_chars}至{max_chars}个汉字，以讲清问题为先；不要为了达到下限重复句子。
+自然分段，通常{paragraphs}即可，不使用标题、小标题、编号列表、表格、代码块或复杂数学公式。
 只输出文章正文，不输出拟定标题、文章提纲、字数说明或检查清单。
 提交前自行检查概念、前提和因果关系，直接给出检查后的正文。"""
 
@@ -141,25 +180,41 @@ def _write_json(path: Path, data) -> None:
     temporary.replace(path)
 
 
-def create_plan(output: Path, model: str, base_url: str, count: int = 10) -> dict:
+def create_plan(
+    output: Path,
+    model: str,
+    base_url: str,
+    count: int = 10,
+    length_profile: str = "standard",
+) -> dict:
     if not 1 <= count <= len(TOPICS):
         raise ValueError("count must be between 1 and 10")
+    if length_profile not in LENGTH_PROFILES:
+        raise ValueError(f"length_profile must be one of {tuple(LENGTH_PROFILES)}")
     if (output / "plan.json").exists():
         raise FileExistsError("plan already exists; use generate to resume or a different output directory")
     output.mkdir(parents=True, exist_ok=True)
+    profile = LENGTH_PROFILES[length_profile]
     articles = []
     for index, (title, scene, focus, style, concept_ids) in enumerate(TOPICS[:count], 1):
-        prompt = build_article_prompt(title, scene, focus, style, index - 1, concept_ids)
+        prompt = build_article_prompt(
+            title, scene, focus, style, index - 1, concept_ids,
+            min_chars=int(profile["min_chars"]), max_chars=int(profile["max_chars"]),
+            paragraphs=str(profile["paragraphs"]), paragraph_guidance=str(profile["guidance"]),
+        )
         articles.append({"id": f"crypto-{index:02d}", "title": title,
                          "scene": scene, "focus": focus, "style": style,
                          "concept_ids": list(concept_ids),
                          "concepts": prompt_concept_rows(concept_ids), "prompt": prompt})
     plan = {
-        "schema_version": "cryptography-natural-pilot-v2",
+        "schema_version": "cryptography-natural-pilot-v3",
         "prompt_version": PROMPT_VERSION,
         "purpose": "lexicon-development-only",
         "model": model, "base_url": base_url.rstrip("/"),
-        "temperature": 0.8, "max_chars": 1600, "seed": None,
+        "length_profile": length_profile,
+        "target_min_chars": int(profile["min_chars"]),
+        "target_max_chars": int(profile["max_chars"]),
+        "temperature": 0.8, "max_chars": int(profile["api_max_chars"]), "seed": None,
         "system_prompt": SYSTEM_PROMPT, "articles": articles,
     }
     _write_json(output / "plan.json", plan)
@@ -169,7 +224,7 @@ def create_plan(output: Path, model: str, base_url: str, count: int = 10) -> dic
     (output / "prompts.md").write_text("\n".join(preview), encoding="utf-8")
     catalog = ["# Cryptography popular-science pilot", "",
                "Audience: a university freshman without a cryptography background.",
-               "Ten natural articles, approximately 700-1,000 Chinese characters each.",
+               f"Ten natural articles, approximately {profile['min_chars']}-{profile['max_chars']} Chinese characters each ({length_profile} profile).",
                "Purpose: vocabulary development. Soft concept coverage guides the prose; no exact carrier or evidence quota.", ""]
     catalog.extend(f"{index}. {article['title']} — {article['scene']}"
                    for index, article in enumerate(articles, 1))
@@ -179,7 +234,9 @@ def create_plan(output: Path, model: str, base_url: str, count: int = 10) -> dic
 
 def load_plan(output: Path) -> dict:
     plan = json.loads((output / "plan.json").read_text(encoding="utf-8"))
-    if plan.get("schema_version") not in {"cryptography-natural-pilot-v1", "cryptography-natural-pilot-v2"}:
+    if plan.get("schema_version") not in {
+        "cryptography-natural-pilot-v1", "cryptography-natural-pilot-v2", "cryptography-natural-pilot-v3"
+    }:
         raise ValueError("unsupported natural corpus plan")
     return plan
 
@@ -214,7 +271,10 @@ def export_corpus(output: Path, plan: dict) -> list[dict]:
         "prompt_version": plan.get("prompt_version", "legacy"),
         "model": plan["model"], "base_url": plan["base_url"],
         "requested_articles": len(plan["articles"]), "completed_articles": len(rows),
-        "generation_policy": "one API request per new article; soft concept coverage guidance; no exact vocabulary or evidence quota; no length-based resampling",
+        "generation_policy": "one API request per new article; fixed length profile and soft concept coverage guidance; no exact vocabulary or evidence quota; no length-based resampling",
+        "length_profile": plan.get("length_profile", "legacy"),
+        "target_min_chars": plan.get("target_min_chars", 600),
+        "target_max_chars": plan.get("target_max_chars", 1600),
         "review_status": "not fact-checked or human-reviewed",
         "samples": [{**{key: row[key] for key in ("id", "characters", "prompt_sm3", "text_sm3", "plan_sm3", "quality_flags")},
                      "concept_ids": row.get("concept_ids", [])}
@@ -242,13 +302,16 @@ def generate_corpus(output: Path, api_key: str, timeout: float = 120) -> list[di
         if not text:
             raise ValueError("empty article returned: " + article["id"])
         flags = []
-        if not 600 <= len(text) <= 1600:
-            flags.append("outside preferred 600-1600 character range; retained")
+        target_min = int(plan.get("target_min_chars", 600))
+        target_max = int(plan.get("target_max_chars", 1600))
+        if not target_min <= len(text) <= target_max:
+            flags.append(f"outside preferred {target_min}-{target_max} character range; retained")
         if text[-1] not in "。！？!?）)】]”\"":
             flags.append("possibly incomplete ending; review required")
         row = {
             **{key: article[key] for key in ("id", "title", "scene", "focus", "style")},
             "concept_ids": article.get("concept_ids", []),
+            "length_profile": plan.get("length_profile", "legacy"),
             "text": text, "model": plan["model"], "purpose": plan["purpose"],
             "prompt_sm3": _digest(article["prompt"]), "text_sm3": _digest(text),
             "plan_sm3": _digest(json.dumps(plan, ensure_ascii=False, sort_keys=True)),
@@ -287,7 +350,8 @@ def analyze_corpus(output: Path) -> dict:
     (output / "keywords.md").write_text("\n".join(keyword_lines) + "\n", encoding="utf-8")
     summary = report["coverage_summary"]
     lines = ["# Natural cryptography corpus vocabulary", "",
-             f"Documents: {len(rows)}; characters: {report['total_characters']}.",
+             f"Documents: {len(rows)}; characters: {report['total_characters']}; "
+             f"length profile: {load_plan(output).get('length_profile', 'legacy')}.",
              f"Mean independent evidence: {summary['mean_independent_evidence']:.2f}; "
              f"documents meeting 20 evidence: {summary['documents_meeting_20_evidence']}/{len(rows)}.",
              "", "This corpus is for lexicon development, not held-out evaluation.",

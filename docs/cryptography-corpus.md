@@ -1,9 +1,10 @@
 # Natural cryptography corpus pilot
 
-This pilot studies vocabulary in ten unmodified DeepSeek popular-science
-articles. Its audience is a university freshman encountering cryptography in
-ordinary online activities. It is a lexicon development corpus, not a held-out
-benchmark or training set for an implemented learning model.
+This pilot studies vocabulary in unmodified DeepSeek popular-science articles.
+Its audience is a university freshman encountering cryptography in ordinary
+online activities. It is a lexicon development corpus, not a held-out
+benchmark or training set for an implemented learning model. Each length
+experiment has a separate output directory and frozen plan.
 
 ## Scope
 
@@ -11,13 +12,14 @@ The catalog covers browsing with HTTPS, private chat, establishing a secure
 connection, checking downloads, signed software updates, password storage,
 payment message authentication, encrypted cloud backups, lost-device recovery,
 and the roles of SM2/SM3/SM4. Each prompt has a distinct scenario and explanatory
-style and requests approximately 700-1,000 Chinese characters.
+style; the selected length profile determines its target range.
 
-Prompt version `cryptography-popular-science-v3-concept-coverage` specifies the
+Prompt version `cryptography-popular-science-v4-detailed-length-profiles` specifies the
 audience, learning goals, narrative structure, examples, terminology usage,
-soft concept coverage, and output format. Each topic has its own accuracy
-checklist, including scope limitations and common misconceptions. Full
-per-article prompts and concept assignments are stored in `plan.json`.
+soft concept coverage, length profile, and output format. Each topic has its
+own accuracy checklist, including scope limitations and common misconceptions.
+Full per-article prompts, concept assignments, and target lengths are stored in
+`plan.json`.
 
 Generation does not receive the watermark lexicon, weights, phrase repetition
 requirements, or a minimum evidence target. It receives a small, topic-specific
@@ -26,6 +28,17 @@ explanation; this is a soft writing guide, not a carrier quota. The analysis
 vocabulary is applied after generation. A length outlier is retained and
 flagged instead of silently resampling it. Outputs require factual and
 naturalness review.
+
+Three profiles make length comparisons explicit:
+
+| Profile | Target length | API budget | Intended use |
+| --- | ---: | ---: | --- |
+| `standard` | 700-1,000 | 1,600 | Existing baseline |
+| `extended` | 1,400-1,800 | 2,200 | Moderate expansion |
+| `long` | 2,000-2,400 | 2,800 | Test whether 20 evidence items become reachable |
+
+The longer prompts ask for additional explanatory layers, examples, boundary
+conditions, and trade-offs. They do not request repeated watermark terms.
 
 ## Commands
 
@@ -36,6 +49,18 @@ without calling an API:
 python3 scripts/cryptography_corpus.py plan
 ```
 
+To create separate plans for comparable length experiments, choose a distinct
+output directory for each profile:
+
+```bash
+python3 scripts/cryptography_corpus.py plan \
+  --length-profile extended \
+  --output-dir outputs/cryptography-length-extended
+python3 scripts/cryptography_corpus.py plan \
+  --length-profile long \
+  --output-dir outputs/cryptography-length-long
+```
+
 The default output directory is `outputs/cryptography-pilot/`. Use a different
 `--output-dir` for an independent batch; existing plans are not overwritten.
 `--count` can reduce the initial plan to the first 1-10 topics.
@@ -44,6 +69,15 @@ Set `DEEPSEEK_API_KEY` in the environment or the root `.env` and run:
 
 ```bash
 python3 scripts/cryptography_corpus.py generate
+```
+
+Generate each planned batch separately, reusing its own frozen `plan.json`:
+
+```bash
+python3 scripts/cryptography_corpus.py generate \
+  --output-dir outputs/cryptography-length-extended
+python3 scripts/cryptography_corpus.py generate \
+  --output-dir outputs/cryptography-length-long
 ```
 
 This script explicitly reads the root `.env` as literal values for the three
@@ -66,7 +100,7 @@ python3 scripts/cryptography_corpus.py analyze
 
 ## Outputs and interpretation
 
-- `catalog.md`, `prompts.md`, and `plan.json`: article catalog, full prompts, and settings.
+- `catalog.md`, `prompts.md`, and `plan.json`: article catalog, full prompts, length profile, and settings.
 - `articles/`: individual unmodified UTF-8 article bodies.
 - `records/`: per-response source records, timestamps, SM3 digests, and quality flags.
 - `corpus.jsonl`: shared `{id, text, ...}` format usable with existing coverage tools.

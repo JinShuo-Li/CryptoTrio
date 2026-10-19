@@ -31,7 +31,9 @@ class NaturalCorpusTests(unittest.TestCase):
             output = Path(directory)
             plan = create_plan(output, "deepseek-chat", "https://api.deepseek.com")
             self.assertEqual(len(plan["articles"]), 10)
-            self.assertEqual(plan["schema_version"], "cryptography-natural-pilot-v2")
+            self.assertEqual(plan["schema_version"], "cryptography-natural-pilot-v3")
+            self.assertEqual(plan["length_profile"], "standard")
+            self.assertEqual((plan["target_min_chars"], plan["target_max_chars"]), (700, 1000))
             self.assertIn(plan["articles"][0]["prompt"], (output / "prompts.md").read_text())
             self.assertEqual(len({article["scene"] for article in plan["articles"]}), 10)
             for article in plan["articles"]:
@@ -47,6 +49,16 @@ class NaturalCorpusTests(unittest.TestCase):
             self.assertIn("盐值通常不需要保密", plan["articles"][5]["prompt"])
             with self.assertRaises(FileExistsError):
                 create_plan(output, "different", "https://api.deepseek.com")
+
+    def test_length_profile_freezes_longer_prompt_and_budget(self):
+        with tempfile.TemporaryDirectory() as directory:
+            plan = create_plan(Path(directory), "deepseek-chat", "https://api.deepseek.com", 1, "long")
+            article = plan["articles"][0]
+            self.assertEqual(plan["length_profile"], "long")
+            self.assertEqual((plan["target_min_chars"], plan["target_max_chars"]), (2000, 2400))
+            self.assertEqual(plan["max_chars"], 2800)
+            self.assertIn("2000至2400", article["prompt"])
+            self.assertIn("两个阶段或两个参与者视角", article["prompt"])
 
     def test_real_http_payload_resume_and_reports_without_real_api(self):
         calls = []
