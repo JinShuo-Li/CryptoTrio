@@ -141,6 +141,35 @@ def add_watermark(api_text: str) -> str:
 
 Omit `reviewer` for the mechanical offline baseline. Detection uses `marker.detect(text)` and stores no generation history.
 
+## 5.1 Human-readable showcase
+
+To display one generated prompt, its original article, the watermarked article,
+and both detection results, run this from the repository root:
+
+```bash
+python3 scripts/watermark_showcase.py \
+  --plan outputs/cryptography-pilot-concept-v2/plan.json \
+  --article-id crypto-04 \
+  --scheme feature-channels \
+  --min-evidence 20 \
+  --save-dir outputs/watermark-showcase-crypto-04
+```
+
+The default mode reuses the saved article and does not call the API. Add
+`--generate` to use the plan prompt for a fresh DeepSeek response; the script
+then reads `DEEPSEEK_API_KEY` from the environment. The saved report contains
+the prompt, both texts, edit counts, aggregate detection, and per-channel
+results. When `--key-file` is omitted, a temporary in-memory key is generated
+and never printed or saved.
+
+The displayed “检测置信程度” is the prototype's `hit_rate`, labelled as
+uncalibrated. It is the fraction of keyed evidence items that match the target
+variant, not a calibrated probability that a text came from this system. The
+default evidence floor remains 20; an article can therefore show a 100% hit
+rate while still receiving `insufficient_evidence` if it has fewer than 20
+independent items. Use a lower `--min-evidence` only for a small demonstration,
+not for final detection evaluation.
+
 ## 5. Implementation and limits
 
 | Module | Responsibility |
