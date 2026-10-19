@@ -144,8 +144,9 @@ class IndependentFeatureWatermarkTests(unittest.TestCase):
         # Every sentence carries at least one expression owned by each
         # independent channel, while the changing prefix keeps anchors unique.
         return "\n".join(
-            f"第{i}项中，因此采用方案提高效率，此外简而言之，通常促进效果。"
-            for i in range(24)
+            f"第{i}项中，因此采用第{i}项方案提高第{i}项效率，此外第{i}项简而言之，通常第{i}项促进效果。"
+            f"模型在第{i}轮使用训练数据集进行评估。"
+            for i in range(32)
         )
 
     def test_ownership_is_disjoint_and_feature_eligible(self):

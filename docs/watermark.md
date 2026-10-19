@@ -145,15 +145,36 @@ Omit `reviewer` for the mechanical offline baseline. Detection uses `marker.dete
 
 | Module | Responsibility |
 | --- | --- |
-| `backend/app/services/watermark/lexicon.py` | 24 fixed expression groups, sentence splitting, normalization |
+| `backend/app/services/watermark/lexicon.py` | 24 expression groups plus 24 domain nouns in four experimental domains, shared carrier selection, local anchors, normalization |
+| `backend/app/services/watermark/domain_terms.py` | Domain noun alternatives, experimental sampling weights, and context cues |
 | `backend/app/core/crypto.py` | Random keys and OpenSSL-backed HMAC-SM3 |
 | `backend/app/services/watermark/core.py` | Candidates, embedding, blind detection, evidence deduplication |
 | `backend/app/services/watermark/reviewer.py` | Mechanical baseline and model HTTP adapter |
 | `backend/app/services/watermark/cli.py` | CLI and offline example |
 
-Key selection uses the algorithm version, lexicon version, group ID, and canonicalized sentence. Canonicalization replaces equivalent expressions with group markers and normalizes Unicode compatibility characters and whitespace. Proposed edits are computed before application, and the resulting sentence's canonical anchor is checked again. Detection takes only the first occurrence of each group per canonical sentence; repeated canonical sentences add no evidence.
+Key selection uses the algorithm version, lexicon version, group ID, and a
+canonicalized 16-character context window around each carrier. Canonicalization
+replaces equivalent expressions with group markers and normalizes Unicode
+compatibility characters and whitespace. The same local context is rebuilt at
+detection time, so edits far from a carrier do not change its keyed target.
+Proposed edits are computed before application, and the resulting sentence's
+canonical anchor is checked again. Detection takes only the first occurrence of
+each group per sentence, then deduplicates group/local-context pairs throughout
+the document. Repeating the same HMAC input adds no evidence. Carrier occurrences inside URLs, code spans, quoted snippets, or
+ASCII identifiers are filtered by the shared carrier policy.
 
-Intact-sentence excerpts and deletions are supported by the lexical prototype. Editing other words generally changes that sentence's key input. Arbitrary truncation, full rewrites, changed sentence boundaries, and translation are not guaranteed to remain detectable. Semantic watermarking is not implemented.
+Domain nouns additionally use context cues and deterministic weighted sampling;
+see [the domain terminology experiment](domain-lexicon.md). Accepted evidence
+still contributes one bit each.
+
+The local-anchor change increments the algorithm version. Text embedded with
+the earlier full-sentence algorithm must be regenerated before it is detected
+with this version.
+
+Intact-sentence excerpts, deletions, and edits outside the local context are
+supported by the lexical prototype. Changes inside or near a carrier window,
+full rewrites, changed sentence boundaries, and translation are not guaranteed
+to remain detectable. Semantic watermarking is not implemented.
 
 Fixed expressions are not a full Chinese segmenter and are not always interchangeable. Model review can also be wrong; human checks and quality experiments remain necessary. Review can only reject replacements, not add evidence to texts lacking suitable expressions.
 

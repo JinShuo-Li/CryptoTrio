@@ -27,8 +27,8 @@ class EvaluationTests(unittest.TestCase):
     def test_optional_independent_method_reports_each_channel(self):
         report = evaluate([("long", _demo_text())], seed=42, trials=1, include_independent=True)
         method = report["methods"]["feature-channels"]
-        self.assertEqual(method["eligible_group_count"], 19)
-        self.assertEqual(set(method["channels"]), {"pinyin", "strokes", "radicals"})
+        self.assertEqual(method["eligible_group_count"], 43)
+        self.assertEqual(set(method["channels"]), {"pinyin", "strokes", "radicals", "terminology"})
         for channel in method["channels"].values():
             self.assertIn("clean", channel["conditions"])
 

@@ -32,8 +32,11 @@ from app.services.corpus import (  # noqa: E402
     write_corpus,
 )
 from app.services.watermark.coverage import coverage_report, load_samples  # noqa: E402
-from app.services.watermark.features import IndependentFeatureWatermarker  # noqa: E402
-from app.services.watermark.lexicon import GROUPS  # noqa: E402
+from app.services.watermark.features import (  # noqa: E402
+    IndependentFeatureWatermarker, INDEPENDENT_FEATURE_CHANNELS,
+)
+from app.services.watermark.lexicon import DOMAINS, GROUPS, lexicon_catalog  # noqa: E402
+from app.services.corpus.generator import _group_evidence_counts  # noqa: E402
 from app.services.watermark.reviewer import LocalModelReviewer, MechanicalReviewer  # noqa: E402
 
 
@@ -49,6 +52,14 @@ def _parse_groups(value: str) -> tuple[str, ...]:
     unknown = sorted(set(groups) - set(known))
     if unknown:
         raise ValueError("unknown expression group(s): " + ", ".join(unknown))
+    unsupported = sorted(
+        group_id for group_id in groups
+        if IndependentFeatureWatermarker.channel_for_group(group_id) is None
+    )
+    if unsupported:
+        raise ValueError(
+            "groups are not independent feature carriers: " + ", ".join(unsupported)
+        )
     if len(set(groups)) != len(groups):
         raise ValueError("groups must be unique")
     return groups
@@ -62,18 +73,32 @@ def _offline_samples(config: CorpusGenerationConfig) -> list[GeneratedSample]:
     """Build readable local samples that satisfy exactly the same constraints."""
 
     alternatives = _group_map()
-    target_words = [alternatives[group_id][0] for group_id in config.group_ids]
+    groups = {group.group_id: group for group in GROUPS}
     samples: list[GeneratedSample] = []
     for index in range(1, config.count + 1):
-        target_sentence = "；".join(
-            f"在第{index}项实验中，需要{{round}}轮{word}相关策略的可解释性"
-            for word in target_words
-        ) + "。"
         filler = (
             f"围绕{config.topic}，实验先整理输入数据，再比较不同访问路径的结果。"
             "系统会记录关键参数、异常情况和评估指标，以便复核实验结论。"
         )
-        text = "".join(target_sentence.format(round=round_number) for round_number in range(1, 11))
+        text = ""
+        counts = {}
+        for round_number in range(1, config.min_evidence * 10 + 1):
+            for group_id in config.group_ids:
+                enough_total = sum(counts.get(item, 0) for item in config.group_ids) >= config.min_evidence
+                if enough_total and counts.get(group_id, 0):
+                    continue
+                group = groups[group_id]
+                cue = group.context_cues[0] if group.context_cues else "流程"
+                text += (
+                    f"系统在第{index}项{cue}实验的第{round_number}轮中，"
+                    f"讨论{group.alternatives[0]}的具体实施方式。"
+                )
+                counts = _group_evidence_counts(text)
+            if (sum(counts.get(group_id, 0) for group_id in config.group_ids) >= config.min_evidence
+                    and all(counts.get(group_id, 0) for group_id in config.group_ids)):
+                break
+        else:
+            raise ValueError("offline fixture could not satisfy carrier constraints")
         while len(text) < config.min_chars:
             text += filler
         if len(text) > config.max_chars:
@@ -116,10 +141,13 @@ def _write_key(path: Path) -> bytes:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run the complete controlled watermark pipeline.")
     parser.add_argument("--topic", default="企业数据访问控制")
-    parser.add_argument("--groups", default="g01,g04,g22", help="Comma-separated expression groups.")
+    parser.add_argument(
+        "--groups", help="Comma-separated carrier groups; overrides domain defaults.",
+    )
+    parser.add_argument("--domain", choices=DOMAINS, default="general")
     parser.add_argument("--count", type=int, default=2)
     parser.add_argument("--min-chars", type=int, default=300)
-    parser.add_argument("--max-chars", type=int, default=800)
+    parser.add_argument("--max-chars", type=int, default=1200)
     parser.add_argument("--style", default="中文技术说明文")
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--max-attempts", type=int, default=3)
@@ -136,7 +164,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def run_pipeline(args: argparse.Namespace) -> dict[str, object]:
-    group_ids = _parse_groups(args.groups)
+    default_groups = ["g01", "g03", "g04", "g06", "g22", "g24"]
+    if args.domain != "general":
+        default_groups.extend(group.group_id for group in GROUPS if group.domain == args.domain)
+    group_ids = _parse_groups(args.groups or ",".join(default_groups))
     config = CorpusGenerationConfig(
         topic=args.topic,
         group_ids=group_ids,
@@ -147,6 +178,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, object]:
         temperature=args.temperature,
         max_attempts=args.max_attempts,
         seed=args.seed,
+        min_evidence=args.min_evidence,
     )
     output_dir = args.output_dir or _default_output_dir()
     output_dir = output_dir if output_dir.is_absolute() else ROOT / output_dir
@@ -190,9 +222,9 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, object]:
         json.dumps(coverage, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(
-        "      pinyin/strokes/radicals 总证据数："
+        "      " + "/".join(INDEPENDENT_FEATURE_CHANNELS) + " 总证据数："
         + "/".join(str(coverage["channels"][channel]["total_evidence_count"])
-                   for channel in ("pinyin", "strokes", "radicals"))
+                   for channel in INDEPENDENT_FEATURE_CHANNELS)
     )
 
     print("[3/5] 创建水印密钥")
@@ -239,7 +271,9 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, object]:
     )
     summary = {
         "topic": config.topic,
+        "domain": args.domain,
         "groups": list(config.group_ids),
+        "lexicon": lexicon_catalog(),
         "offline": args.offline,
         "reviewer": reviewer.name,
         "samples": len(samples),

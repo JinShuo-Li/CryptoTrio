@@ -6,7 +6,7 @@ import json
 import secrets
 
 KEY_SIZE = 32
-ALGORITHM_VERSION = "lexical-hmac-sm3-v1"
+ALGORITHM_VERSION = "lexical-hmac-sm3-v2-window16"
 
 
 def generate_key() -> bytes:

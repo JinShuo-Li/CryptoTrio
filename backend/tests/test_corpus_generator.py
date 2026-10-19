@@ -37,6 +37,7 @@ class CorpusGeneratorTests(unittest.TestCase):
             max_chars=120,
             temperature=0,
             seed=42,
+            min_evidence=2,
         )
         self.text = (
             "在信息安全中的访问控制研究中，提高策略的可解释性有助于降低误配风险。"
@@ -49,6 +50,36 @@ class CorpusGeneratorTests(unittest.TestCase):
         self.assertIn("g01", prompt)
         self.assertIn("提高", prompt)
         self.assertIn("增加", prompt)
+        self.assertIn("累计自然使用", prompt)
+        self.assertIn("1 次", prompt)
+
+    def test_validation_requires_distinct_sentence_evidence(self):
+        config = CorpusGenerationConfig(
+            topic=self.config.topic,
+            group_ids=("g01", "g17"),
+            min_chars=20,
+            max_chars=120,
+            min_evidence=4,
+        )
+        repeated = "提高效率，提高质量，系统稳定。增加记录，增加审计，便于复核。"
+        with self.assertRaisesRegex(CorpusGenerationError, "total=2/4"):
+            DeepSeekCorpusGenerator._validate_text(repeated, config)
+
+        distinct = "提高效率，实验清晰。提高质量，过程稳定。增加记录，便于复核。增加审计，支持分析。"
+        DeepSeekCorpusGenerator._validate_text(distinct, config)
+
+        aggregate_config = CorpusGenerationConfig(
+            topic=self.config.topic,
+            group_ids=("g01", "g04", "g22"),
+            min_chars=20,
+            max_chars=800,
+            min_evidence=20,
+        )
+        uneven = "".join(
+            [*(f"提高效率{i}。例如场景{i}。" for i in range(6)),
+             *(f"验证结果{i}。" for i in range(8))]
+        )
+        DeepSeekCorpusGenerator._validate_text(uneven, aggregate_config)
 
     def test_generate_parses_response_and_keeps_request_metadata(self):
         request_seen = {}

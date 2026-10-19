@@ -10,16 +10,27 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
-from app.services.watermark.lexicon import GROUPS, LEXICON_VERSION
+from app.services.watermark.lexicon import (
+    CARRIER_POLICY_VERSION,
+    EXPRESSION_PATTERN,
+    GROUPS,
+    LEXICON_VERSION,
+    SENTENCE_PATTERN,
+    WORD_TO_GROUP,
+    carrier_context,
+    is_selected_carrier,
+)
 
 
 CORPUS_SCHEMA_VERSION = "controlled-corpus-v1"
@@ -46,6 +57,7 @@ class CorpusGenerationConfig:
     temperature: float = 0.7
     max_attempts: int = 3
     seed: int | None = None
+    min_evidence: int = 20
 
     def __post_init__(self) -> None:
         if not self.topic.strip():
@@ -65,6 +77,13 @@ class CorpusGenerationConfig:
             raise ValueError("temperature must be between 0 and 2")
         if self.max_attempts <= 0:
             raise ValueError("max_attempts must be positive")
+        if type(self.min_evidence) is not int or self.min_evidence < 1:
+            raise ValueError("min_evidence must be a positive integer")
+
+    @property
+    def suggested_group_evidence(self) -> int:
+        """Suggested per-group target when distributing aggregate evidence."""
+        return max(1, math.ceil(self.min_evidence / len(self.group_ids)))
 
 
 @dataclass(frozen=True)
@@ -102,12 +121,34 @@ def _group_expressions(group_ids: Iterable[str]) -> tuple[str, ...]:
     )
 
 
+def _group_evidence_counts(text: str) -> dict[str, int]:
+    """Count unique detector evidence contexts for each expression group."""
+    contexts: dict[str, set[str]] = defaultdict(set)
+    for sentence_match in SENTENCE_PATTERN.finditer(text):
+        sentence = sentence_match.group()
+        sentence_groups: set[str] = set()
+        for match in EXPRESSION_PATTERN.finditer(sentence):
+            if not is_selected_carrier(sentence, match.start(), match.end()):
+                continue
+            group_id = WORD_TO_GROUP[match.group()].group_id
+            if group_id in sentence_groups:
+                continue
+            sentence_groups.add(group_id)
+            contexts[group_id].add(carrier_context(sentence, match.start(), match.end()))
+    return {group_id: len(values) for group_id, values in contexts.items()}
+
+
 def build_prompt(config: CorpusGenerationConfig, sample_number: int, retry_note: str = "") -> str:
     """Build a prompt that asks for natural use of every target group."""
 
     targets = "\n".join(
         f"- {group_id}: “{_GROUP_MAP[group_id][0]}”或“{_GROUP_MAP[group_id][1]}”"
         for group_id in config.group_ids
+    )
+    noun_notes = "\n".join(
+        f"- {group.group_id}: 领域 {group.domain}；请在句子中明确体现"
+        f"技术背景（如 {'、'.join(group.context_cues[:4])}）；采样权重 {group.weight}。"
+        for group in GROUPS if group.group_id in config.group_ids and group.kind == "noun"
     )
     retry = f"\n上一版未满足要求，请修正：{retry_note}\n" if retry_note else ""
     return f"""请生成第 {sample_number} 篇中文实验语料。
@@ -116,9 +157,16 @@ def build_prompt(config: CorpusGenerationConfig, sample_number: int, retry_note:
 文体：{config.style}
 长度：正文约 {config.min_chars} 到 {config.max_chars} 个字符。
 
-请把下面每个表达组至少自然使用一次。表达必须放在完整句子中，不能把词语
-机械罗列，也不要解释本提示词、表达组或水印实验：
+为了让后续检测获得足够证据，请让下面所有表达组在不同的完整句子中累计自然使用
+至少 {config.min_evidence} 次。请尽量均匀分配（当前建议每组约
+{config.suggested_group_evidence} 次），但允许不同表达组之间有少量差异。每个表达组
+至少出现一次；同一个句子中重复表达不计入次数。不能把词语机械罗列，也不要解释本提示词、表达组或水印实验：
 {targets}
+{noun_notes}
+
+相同局部上下文只计一次证据，请变换表达前后的具体内容；不要只修改远处的序号。
+名词只用于相应技术领域，同一名词组在每个句子中只使用一次；不得将训练、验证、测试等不同概念互换，不要把两种备选词并列比较。
+部分名词会经过采样筛选，请适当多提供候选句子，并优先使用高权重词组。
 
 请只输出一段连贯的正文，不要标题、项目符号、JSON、Markdown 代码块或前后说明。
 内容应事实通顺、语义自洽，避免重复句式。{retry}"""
@@ -192,20 +240,37 @@ class DeepSeekCorpusGenerator:
         )
 
     def _request(self, prompt: str, config: CorpusGenerationConfig) -> str:
+        return self.request_text(
+            prompt, max_chars=config.max_chars,
+            temperature=config.temperature, seed=config.seed,
+        )
+
+    def request_text(
+        self,
+        prompt: str,
+        *,
+        max_chars: int,
+        temperature: float = 0.7,
+        seed: int | None = None,
+        system_prompt: str = "你是中文技术文案生成器。严格遵守用户给出的输出格式。",
+    ) -> str:
+        """Request prose without imposing carrier or evidence requirements."""
+        if not prompt.strip() or max_chars < 1 or not 0 <= temperature <= 2:
+            raise ValueError("prompt, max_chars, or temperature is invalid")
         payload: dict[str, object] = {
             "model": self.model,
-            "temperature": config.temperature,
+            "temperature": temperature,
             "messages": [
                 {
                     "role": "system",
-                    "content": "你是中文技术文案生成器。严格遵守用户给出的输出格式。",
+                    "content": system_prompt,
                 },
                 {"role": "user", "content": prompt},
             ],
-            "max_tokens": max(256, config.max_chars * 2),
+            "max_tokens": max(256, max_chars * 2),
         }
-        if config.seed is not None:
-            payload["seed"] = config.seed
+        if seed is not None:
+            payload["seed"] = seed
         request = urllib.request.Request(
             self.endpoint,
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -243,13 +308,19 @@ class DeepSeekCorpusGenerator:
             )
         if len(_CJK_RE.findall(text)) < max(20, config.min_chars // 4):
             raise CorpusGenerationError("text contains too little Chinese content")
+        evidence_counts = _group_evidence_counts(text)
         missing = [
-            group_id
-            for group_id in config.group_ids
-            if not any(expression in text for expression in _GROUP_MAP[group_id])
+            group_id for group_id in config.group_ids
+            if evidence_counts.get(group_id, 0) < 1
         ]
-        if missing:
-            raise CorpusGenerationError("missing target groups: " + ", ".join(missing))
+        total_evidence = sum(evidence_counts.get(group_id, 0) for group_id in config.group_ids)
+        if missing or total_evidence < config.min_evidence:
+            details = []
+            if missing:
+                details.append("missing groups: " + ", ".join(missing))
+            if total_evidence < config.min_evidence:
+                details.append(f"total={total_evidence}/{config.min_evidence}")
+            raise CorpusGenerationError("insufficient target evidence: " + "; ".join(details))
 
 
 def write_corpus(
@@ -273,6 +344,8 @@ def write_corpus(
     manifest_data = {
         "schema_version": CORPUS_SCHEMA_VERSION,
         "lexicon_version": LEXICON_VERSION,
+        "carrier_policy_version": CARRIER_POLICY_VERSION,
+        "target_lexicon": [asdict(group) for group in GROUPS if group.group_id in config.group_ids],
         "generator": generator_name,
         "model": samples[0].model if samples else None,
         "base_url": base_url.rstrip("/"),
