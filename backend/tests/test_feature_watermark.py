@@ -186,11 +186,11 @@ class IndependentFeatureWatermarkTests(unittest.TestCase):
                 self.assertEqual(channel_result.hit_rate, 1)
                 self.assertIn(channel, channel_result.lexicon_version)
 
-    def test_unowned_groups_are_left_unchanged(self):
-        original = "然而，这个结论需要进一步核对。"
-        result = self.marker.embed(original)
-        self.assertEqual(result.text, original)
-        self.assertEqual(result.applied_edits, 0)
+    def test_every_registered_group_has_exactly_one_owner(self):
+        for group in GROUPS:
+            self.assertIsNotNone(self.marker.channel_for_group(group.group_id))
+        for group_id in ("g02", "g05", "g20", "g21", "g23"):
+            self.assertEqual(self.marker.channel_for_group(group_id), "lexical")
 
     def test_wrong_master_key_is_not_supported(self):
         text = self.marker.embed(self._channel_rich_text()).text

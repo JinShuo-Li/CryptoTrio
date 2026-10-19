@@ -55,7 +55,7 @@ detected = FeatureWatermarker(key).detect(embedded.text)
 
 ## Independent feature channels
 
-The `feature-channels` scheme gives the three basic features and terminology separate carrier
+The `feature-channels` scheme gives the three basic features, terminology, and lexical prose separate carrier
 groups.  A group has one owner, so a pinyin edit cannot overwrite a stroke or
 radical edit.  Each owner also receives a domain-separated HMAC-SM3 subkey.
 The current fixed ownership map is exposed by `independent_feature_catalog()`:
@@ -74,7 +74,7 @@ python3 -m app.services.watermark detect \
 ```
 
 The detection result contains an aggregate score and a score for each of the
-`pinyin`, `strokes`, `radicals`, and `terminology` channels. This mode is the first step
+`pinyin`, `strokes`, `radicals`, `terminology`, and `lexical` channels. This mode is the first step
 toward orthogonal feature experiments; it does not make one two-word synonym
 pair carry multiple independent bits.  That requires larger, semantically
 validated candidate pools.
@@ -95,6 +95,15 @@ uses the lexical alternative index rather than fabricated character-feature
 metadata. The original feature-code version stays pinned to preserve its
 ownership map. See [domain terminology](domain-lexicon.md) for vocabulary,
 sampling, and limitations.
+
+Version 5 assigns the five previously unowned original pairs to a `lexical`
+channel and adds 18 context-limited prose pairs to it. All 66 registered groups
+now have exactly one owner. The lexical channel uses alternative indices,
+preserving the original 48 expressions' pinned character metadata. Shared
+compound and grammatical guards apply to both embedding and detection. See
+[contextual prose carriers](prose-carriers.md). The changed lexicon and feature
+versions require re-embedding from the original text; use frozen code snapshots
+to detect an older experiment's watermarked text.
 
 ## Algorithm and limits
 

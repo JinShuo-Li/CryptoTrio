@@ -20,7 +20,7 @@ class DomainTermTests(unittest.TestCase):
         return f"系统在第{index}轮{group.context_cues[0]}实验中检查{group.alternatives[alternative]}的实施方式。"
 
     def test_catalog_has_four_domains_and_no_cross_concept_pairs(self):
-        self.assertEqual(len(GROUPS), 48)
+        self.assertEqual(len(GROUPS), 66)
         for domain in ("information-security", "software-engineering", "machine-learning"):
             groups = lexicon_catalog(domain)["groups"]
             self.assertEqual(len(groups), 6)

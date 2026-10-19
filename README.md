@@ -122,18 +122,22 @@ pinyin, stroke, and radical feature channels. Use `demo --scheme features` from
 `backend/`, or compare it with the lexical scheme using
 `python3 -m app.services.watermark.evaluate --seed 42 --trials 4`. The built-in
 evaluation is synthetic; it does not establish real-world detection rates.
-The `feature-channels` scheme gives pinyin, stroke, radical, and terminology carriers
+The `feature-channels` scheme gives pinyin, stroke, radical, terminology, and lexical prose carriers
 separate owner groups and reports per-channel detection scores; it is intended
 for controlled channel experiments and still uses the fixed expression lexicon.
 Use `python3 -m app.services.watermark coverage --input [corpus.jsonl]` to
 measure carrier coverage, and add
-`--include-independent` to the reproducible evaluator to include all four
+`--include-independent` to the reproducible evaluator to include all five
 independent channels.
 
 The [domain terminology experiment](docs/domain-lexicon.md) adds 24 weighted
 noun pairs in information security, software engineering, machine learning,
 and cryptography.
 Weights control carrier sampling rather than multiplying detection evidence.
+The [contextual prose expansion](docs/prose-carriers.md) adds 18 conditional,
+action, and participant pairs and enables all five previously unassigned
+expression groups. Shared hardcoded guards protect technical compounds before
+embedding and detection.
 Inspect them with `lexicon-catalog --domain machine-learning` from `backend/`,
 or run `python3 scripts/controlled_pipeline_demo.py --offline --domain machine-learning`
 from the repository root.

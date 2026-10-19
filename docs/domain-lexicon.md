@@ -1,10 +1,13 @@
 # Weighted domain terminology experiment
 
-The lexical scheme recognizes 48 pairs: the original 24 expression pairs and
-24 experimental noun pairs in four domains. The `feature-channels` scheme
+The lexical scheme recognizes 66 pairs: the original 24 expression pairs,
+24 experimental noun pairs in four domains, and 18 contextual prose pairs.
+The `feature-channels` scheme
 assigns the nouns to a fourth independent `terminology` channel. The legacy
 `features` scheme still uses only expressions with pinned character metadata;
 new nouns do not have invented pinyin, stroke, or radical feature codes.
+The five previously unassigned original expression pairs and the new prose
+pairs belong to a fifth `lexical` channel. See [prose-carriers.md](prose-carriers.md).
 
 ## Initial vocabulary
 
@@ -102,7 +105,7 @@ positive calibration. Next evaluate independent domain documents and review
 noun replacements before tuning weights. Sentence-level cues and small suffix
 filters do not replace word segmentation or semantic analysis.
 
-This configuration uses lexicon `zh-expressions-v4-cryptography-nouns`, selection
+This configuration uses lexicon `zh-expressions-v5-contextual-prose`, selection
 policy `context-weighted-sm3-v1`, and independent-channel version
-`independent-carriers-v4-crypto-terminology`. Old embedded text needs its original
+`independent-carriers-v5-contextual-prose`. Old embedded text needs its original
 configuration or regeneration.

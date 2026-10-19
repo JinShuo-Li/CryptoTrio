@@ -21,7 +21,7 @@ from .lexicon import (
 from .unihan_subset import CHARACTER_SHAPES, UNICODE_VERSION
 
 FEATURE_ALGORITHM_VERSION = "lexical-feature-hmac-sm3-v2-window16"
-FEATURE_VERSION = "mandarin-unihan17-v4-crypto-terminology"
+FEATURE_VERSION = "mandarin-unihan17-v5-contextual-prose"
 # Preserve the pinned public feature bits for the original expressions.
 FEATURE_CODE_VERSION = "mandarin-unihan17-v2"
 BASE_FEATURE_CHANNELS = ("joint", "pinyin", "strokes", "radicals")
@@ -31,13 +31,17 @@ ALL_FEATURE_CHANNELS = (*BASE_FEATURE_CHANNELS, "ensemble")
 # These channels are deliberately kept separate in the orthogonal mode below.
 # A carrier occurrence belongs to one owner, so applying one channel cannot
 # overwrite a replacement made by another channel.
-INDEPENDENT_FEATURE_CHANNELS = ("pinyin", "strokes", "radicals", "terminology")
-INDEPENDENT_FEATURE_VERSION = "independent-carriers-v4-crypto-terminology"
+INDEPENDENT_FEATURE_CHANNELS = ("pinyin", "strokes", "radicals", "terminology", "lexical")
+INDEPENDENT_FEATURE_VERSION = "independent-carriers-v5-contextual-prose"
+LEXICAL_INDEX_CHANNELS = frozenset(("terminology", "lexical"))
 INDEPENDENT_CHANNEL_GROUPS = {
     "pinyin": frozenset(("g03", "g10", "g11", "g12", "g13", "g15", "g22")),
     "strokes": frozenset(("g01", "g08", "g09", "g17", "g18", "g19", "g24")),
     "radicals": frozenset(("g04", "g06", "g07", "g14", "g16")),
     "terminology": frozenset(group.group_id for group in GROUPS if group.kind == "noun"),
+    "lexical": frozenset(("g02", "g05", "g20", "g21", "g23")) | frozenset(
+        group.group_id for group in GROUPS if group.kind == "prose"
+    ),
 }
 
 
@@ -86,7 +90,7 @@ EXPRESSION_FEATURES = {
     for expression, reading in _PINYIN.items()
 }
 if set(EXPRESSION_FEATURES) != {
-    word for word, group in WORD_TO_GROUP.items() if group.kind != "noun"
+    word for word, group in WORD_TO_GROUP.items() if group.kind == "expression"
 }:
     raise ValueError("The expression and feature catalogues must cover the same words.")
 for _expression, _metadata in EXPRESSION_FEATURES.items():
@@ -146,9 +150,9 @@ def independent_feature_catalog() -> dict[str, object]:
         "channels": {
             channel: {
                 "group_ids": sorted(group_ids),
-                "eligible": sorted(group_ids if channel == "terminology"
+                "eligible": sorted(group_ids if channel in LEXICAL_INDEX_CHANNELS
                                    else group_ids & feature_groups(channel)),
-                "encoding": "lexical alternative index" if channel == "terminology"
+                "encoding": "lexical alternative index" if channel in LEXICAL_INDEX_CHANNELS
                             else "pinned public feature bit",
             }
             for channel, group_ids in INDEPENDENT_CHANNEL_GROUPS.items()
@@ -157,7 +161,7 @@ def independent_feature_catalog() -> dict[str, object]:
 
 
 for _channel, _group_ids in INDEPENDENT_CHANNEL_GROUPS.items():
-    if _channel == "terminology":
+    if _channel in LEXICAL_INDEX_CHANNELS:
         continue
     _invalid_groups = _group_ids - feature_groups(_channel)
     if _invalid_groups:
@@ -169,6 +173,8 @@ if sum((len(groups) for groups in INDEPENDENT_CHANNEL_GROUPS.values()), 0) != le
     set().union(*INDEPENDENT_CHANNEL_GROUPS.values())
 ):
     raise ValueError("Independent feature carrier groups must not overlap.")
+if set().union(*INDEPENDENT_CHANNEL_GROUPS.values()) != {group.group_id for group in GROUPS}:
+    raise ValueError("Every registered group must have an independent-channel owner.")
 
 
 def feature_catalog(channel: str = "joint") -> dict[str, object]:
@@ -322,7 +328,7 @@ class IndependentFeatureWatermarker(Watermarker):
         expected = hmac.new(
             self._channel_keys[channel], payload, digestmod="sm3"
         ).digest()[0] & 1
-        if channel == "terminology":
+        if channel in LEXICAL_INDEX_CHANNELS:
             return group.alternatives[expected]
         return next(
             word

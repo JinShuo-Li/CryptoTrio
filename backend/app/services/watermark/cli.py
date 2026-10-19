@@ -93,7 +93,7 @@ def _add_scheme_args(parser: argparse.ArgumentParser) -> None:
         default="lexical",
         help=(
             "Watermark scheme; feature-channels gives pinyin, strokes, and "
-            "radicals and terminology separate carrier groups."
+            "radicals, terminology, and lexical prose separate carrier groups."
         ),
     )
     parser.add_argument("--feature-channel", choices=ALL_FEATURE_CHANNELS, default="joint",

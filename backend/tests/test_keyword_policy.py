@@ -35,7 +35,7 @@ class KeywordPolicyTests(unittest.TestCase):
         self.assertEqual(report["keyword_review"]["observed_keywords"], len(terms))
         self.assertEqual(sum(report["keyword_review"][name] for name in
                              ("preserve_term", "review_alias", "review_context")), len(terms))
-        self.assertEqual(len(GROUPS), 48)
+        self.assertEqual(len(GROUPS), 66)
 
 
 if __name__ == "__main__":

@@ -113,11 +113,11 @@ class CliTests(unittest.TestCase):
             self.assertEqual(data["detection"]["verdict"], "watermark_supported")
             self.assertEqual(
                 set(data["channel_edits"]),
-                {"pinyin", "strokes", "radicals", "terminology"},
+                {"pinyin", "strokes", "radicals", "terminology", "lexical"},
             )
             self.assertEqual(
                 set(data["detection"]["channels"]),
-                {"pinyin", "strokes", "radicals", "terminology"},
+                {"pinyin", "strokes", "radicals", "terminology", "lexical"},
             )
             code, report, errors = self.run_cli(
                 ["detect", *selection, "--input", str(output)]
@@ -146,7 +146,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0, errors)
         self.assertEqual(
             set(json.loads(report)["channels"]),
-            {"pinyin", "strokes", "radicals", "terminology"},
+            {"pinyin", "strokes", "radicals", "terminology", "lexical"},
         )
 
     def test_analyze_reports_text_statistics(self):

@@ -7,8 +7,9 @@ import unicodedata
 from dataclasses import asdict
 
 from .domain_terms import DOMAIN_GROUPS, DOMAINS, ExpressionGroup
+from .prose_terms import PROSE_GROUPS, PROSE_RULE_VERSION, allows_prose_carrier
 
-LEXICON_VERSION = "zh-expressions-v4-cryptography-nouns"
+LEXICON_VERSION = "zh-expressions-v5-contextual-prose"
 CARRIER_POLICY_VERSION = "context-weighted-sm3-v1"
 ANCHOR_WINDOW = 16
 
@@ -39,7 +40,7 @@ GROUPS = (
     ExpressionGroup("g22", ("验证", "校验")),
     ExpressionGroup("g23", ("应用", "运用")),
     ExpressionGroup("g24", ("选择", "选用")),
-) + DOMAIN_GROUPS
+) + DOMAIN_GROUPS + PROSE_GROUPS
 
 WORD_TO_GROUP = {word: group for group in GROUPS for word in group.alternatives}
 if len(WORD_TO_GROUP) != len(GROUPS) * 2:
@@ -107,6 +108,12 @@ def is_safe_carrier(sentence: str, start: int, end: int) -> bool:
         elif sentence[:start].count(opening) > sentence[:start].count(closing):
             return False
     group = WORD_TO_GROUP.get(sentence[start:end])
+    if group is not None:
+        normalized = canonicalize(sentence)
+        normalized_start = len(canonicalize(sentence[:start]))
+        if not allows_prose_carrier(group.group_id, normalized, normalized_start,
+                                   normalized_start + len("<" + group.group_id + ">")):
+            return False
     if group is not None and group.kind == "noun":
         # Evaluate cues on canonical text so choosing another variant cannot
         # create or remove its own eligibility cue.
@@ -155,6 +162,7 @@ def lexicon_catalog(domain: str | None = None) -> dict[str, object]:
     return {
         "lexicon_version": LEXICON_VERSION,
         "carrier_policy_version": CARRIER_POLICY_VERSION,
+        "prose_rule_version": PROSE_RULE_VERSION,
         "weight_meaning": "experimental carrier sampling rate; not semantic confidence",
         "domains": list(DOMAINS),
         "groups": [asdict(group) for group in groups],

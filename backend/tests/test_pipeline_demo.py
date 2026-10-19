@@ -23,7 +23,7 @@ class PipelineDemoTests(unittest.TestCase):
                     report = json.loads((output_dir / "pipeline-report.json").read_text(encoding="utf-8"))
                     self.assertEqual(report["watermark_supported"], 2)
                     self.assertEqual(len(report["groups"]), 12)
-                    self.assertEqual(len(report["lexicon"]["groups"]), 48)
+                    self.assertEqual(len(report["lexicon"]["groups"]), 66)
                     manifest = json.loads((output_dir / "corpus.manifest.json").read_text(encoding="utf-8"))
                     self.assertEqual(len(manifest["target_lexicon"]), 12)
                     for sample_id in report["reports"]:

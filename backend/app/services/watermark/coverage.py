@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 from .core import Watermarker
-from .features import INDEPENDENT_CHANNEL_GROUPS, INDEPENDENT_FEATURE_CHANNELS
+from .features import INDEPENDENT_CHANNEL_GROUPS, INDEPENDENT_FEATURE_CHANNELS, INDEPENDENT_FEATURE_VERSION
 from .lexicon import (
     CARRIER_POLICY_VERSION,
     DOMAINS,
@@ -164,7 +164,7 @@ def coverage_report(
             / len(entries),
         }
     return {
-        "coverage_version": "independent-carriers-v4-crypto-terminology",
+        "coverage_version": INDEPENDENT_FEATURE_VERSION,
         "lexicon_version": LEXICON_VERSION,
         "carrier_policy_version": CARRIER_POLICY_VERSION,
         "documents": len(analyses),
