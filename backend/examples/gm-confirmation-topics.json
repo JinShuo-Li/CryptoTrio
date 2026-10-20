@@ -1,0 +1,26 @@
+{
+  "calibration": [
+    ["book-packing", "搬家时给纸质书分类、装箱并标记"],
+    ["map-reading", "初学者阅读纸质地图的方向、图例和比例尺"],
+    ["photo-archiving", "给家庭旧照片建立数字副本和说明记录"],
+    ["stamp-collection", "初学者整理邮票收藏并记录来源"],
+    ["museum-observation", "参观博物馆时观察展品细节和阅读展签"],
+    ["mechanical-clock", "用浅显语言认识机械钟的齿轮传动和报时"],
+    ["paper-folding", "初学者学习基础折纸并记录折叠步骤"],
+    ["bread-making", "家庭制作面包时观察面团发酵状态"],
+    ["insect-observation", "在不捕捉和不打扰昆虫的前提下进行自然观察"],
+    ["shoe-care", "根据鞋面材质进行日常清洁和收纳"]
+  ],
+  "evaluation": [
+    ["stop-motion", "利用身边物品制作一段简单的定格动画"],
+    ["shadow-puppet", "向新手介绍皮影表演中光源、幕布和人物动作的关系"],
+    ["decorative-knots", "初学者学习装饰绳结并检查步骤是否正确，不涉及承重或攀登用途"],
+    ["puzzle-design", "为朋友设计规则清晰、能逐步推理的纸笔谜题"],
+    ["bicycle-mechanics", "向初中生解释自行车脚踏、链条和车轮怎样配合传动"],
+    ["paper-bridge", "用纸张制作小桥模型并比较不同折叠形状的承重表现"],
+    ["fallen-leaf", "利用已经落下的树叶制作观察册并记录叶片特征"],
+    ["cloud-journal", "记录日常云的外观变化并区分观察描述与天气推测"],
+    ["ceramic-pattern", "观察日用陶瓷器物的纹样、形状和使用方式"],
+    ["simple-weaving", "用纸条学习简单的交错编织并发现规律"]
+  ]
+}
