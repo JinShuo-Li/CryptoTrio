@@ -11,7 +11,9 @@ fixed 80:20 hybrid HMAC-SM3 watermarking, independent detectors, SM2/SM3 content
 proofs and SM4-protected prompts. It complements the existing lexical/import
 path. Start with [the team integration guide](docs/research/team-handoff.md),
 [interfaces](docs/research/interfaces.md), [data and results](docs/research/data.md),
-and [setup](docs/research/setup.md). The hybrid is the selected research design;
+and [setup](docs/research/setup.md). Intel XPU hosts start at the
+[XPU setup guide](docs/research/setup-xpu.md). The hybrid is the selected
+research design;
 an accuracy advantage has not been established. The latest 140-output
 confirmation is pending and is not included as completed evidence.
 
