@@ -1,0 +1,8 @@
+{"id":"rain","family":"natural-science","split":"development","prompt":"请用中文写一篇约500字的科普短文，向中学生解释雨是怎样形成的，包括蒸发、凝结、降水，并举一个生活中的例子。"}
+{"id":"library","family":"campus-planning","split":"development","prompt":"请用中文写一份约500字的校园图书交换活动方案，包含活动流程、参与方式以及可能遇到的问题和处理办法。"}
+{"id":"garden","family":"fiction","split":"development","prompt":"请用中文创作一篇约500字的小故事：一位学生在屋顶发现了一座无人照料的小花园。请写出具体细节和人物的选择。"}
+{"id":"bicycle","family":"practical-advice","split":"development","prompt":"请用中文写一篇约500字的说明文，介绍初学者如何养成骑自行车通勤的习惯，包含出发准备、路线安排和雨天替代方案。"}
+{"id":"sorting","family":"technical-explanation","split":"development","prompt":"请用中文写约500字，用整理书架的例子解释插入排序和归并排序有什么不同，不要写代码，要说明各自的步骤和适用情况。"}
+{"id":"letter","family":"personal-letter","split":"development","prompt":"请用中文写一封约500字的信，给刚进入大学的朋友介绍如何安排学习、社团与休息，语气自然，给出具体事例。"}
+{"id":"copy","family":"low-entropy-copy","split":"development","prompt":"请只原样输出下面一句话，不要解释，不要添加其他内容：春天来了，校园里的树长出了新叶。"}
+{"id":"arithmetic","family":"low-entropy-arithmetic","split":"development","prompt":"请只给出算式与结果，不要解释：1+1，2+2，3+3，4+4，5+5，6+6，7+7，8+8，9+9，10+10。"}

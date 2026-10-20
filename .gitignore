@@ -9,6 +9,7 @@ dist/
 *.egg-info/
 .eggs/
 .venv/
+.venv-qwen35/
 venv/
 env/
 .python-version
@@ -65,3 +66,10 @@ Thumbs.db
 .watermark*.key
 outputs/
 /backend/watermarked*.txt
+
+# Local SynthID research assets (never publish keys or model weights)
+/models/
+/private/
+/outputs/
+/tmp/
+/.local-archive/

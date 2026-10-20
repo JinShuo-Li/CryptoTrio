@@ -1,0 +1,12 @@
+{"id":"hy-cal-plants-01","family":"hy-indoor-plants","split":"calibration","prompt":"请用中文写约300字，为初次养室内盆栽的人解释如何根据盆土状态判断是否需要浇水。说明为什么不能一律每天浇水，避免给出适用于所有植物的固定天数。"}
+{"id":"hy-cal-plants-02","family":"hy-indoor-plants","split":"calibration","prompt":"请用中文写约300字，介绍给室内盆栽选择摆放位置时怎样考虑光照、通风和日常观察。用一个普通家庭的例子说明，不要虚构统计数据。"}
+{"id":"hy-cal-textile-01","family":"hy-textile-care","split":"calibration","prompt":"请用中文写约300字，解释清洗不同材质衣物前为什么应先查看洗护标签，并说明分类、试洗和晾晒的基本思路。不要编造品牌说明。"}
+{"id":"hy-cal-textile-02","family":"hy-textile-care","split":"calibration","prompt":"请用中文写约300字，向新手介绍修补衣服上一个小破洞的准备步骤，包括检查布料、选择针线和先做小范围尝试，说明什么情况适合请专业人员处理。"}
+{"id":"hy-cal-storage-01","family":"hy-home-organization","split":"calibration","prompt":"请用中文写约300字，介绍怎样整理家里的纸质说明书和保修凭证，让以后查找更方便。说明分类、编号和定期检查的方法，不要涉及任何真实个人信息。"}
+{"id":"hy-cal-storage-02","family":"hy-home-organization","split":"calibration","prompt":"请用中文写约300字，设计一个整理家庭杂物抽屉的小方案，解释按使用频率安排物品和预留空位的作用，并说明如何避免整理之后又很快变乱。"}
+{"id":"hy-eval-sky-01","family":"hy-stargazing","split":"evaluation","prompt":"请用中文写约300字，介绍初学者不用望远镜观察夜空时如何做准备，包括选择环境、适应黑暗和记录观察。不要提供具体日期的天象预报。"}
+{"id":"hy-eval-sky-02","family":"hy-stargazing","split":"evaluation","prompt":"请用中文写约300字，向初中生解释城市灯光为什么会影响观察星星，以及怎样在条件允许时改善观察体验。不要编造测量数据，也不要承诺一定能看到某种天体。"}
+{"id":"hy-eval-game-01","family":"hy-boardgames","split":"evaluation","prompt":"请用中文写约300字，介绍向第一次参与桌面游戏的人讲解规则的顺序，包括目标、轮流行动、一个示范回合和如何处理疑问。不引用特定商业游戏。"}
+{"id":"hy-eval-game-02","family":"hy-boardgames","split":"evaluation","prompt":"请用中文写约300字，说明合作式桌面游戏中怎样让不同经验的参与者都能参与决策，给出轮流表达和共同复盘的具体做法，不要编造研究结论。"}
+{"id":"hy-eval-audio-01","family":"hy-sound-recording","split":"evaluation","prompt":"请用中文写约300字，介绍在普通房间里用手机录一段清晰朗读的准备步骤，包括环境、距离、试录和回听。不要求购买设备，不编造手机参数。"}
+{"id":"hy-eval-audio-02","family":"hy-sound-recording","split":"evaluation","prompt":"请用中文写约300字，解释给一段自制讲解录音做基础整理时，为什么要保留原文件、标注版本并检查剪辑前后语义是否完整。给出一个容易理解的例子。"}

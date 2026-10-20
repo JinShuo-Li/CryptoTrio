@@ -9,6 +9,9 @@ description = "A keyed Chinese lexical watermark prototype with optional local-m
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+gm = ["cryptography==46.0.7"]
+
 [project.scripts]
 aigc-watermark = "app.services.watermark.cli:main"
 
