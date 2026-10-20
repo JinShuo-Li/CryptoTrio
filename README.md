@@ -17,6 +17,15 @@ research design;
 an accuracy advantage has not been established. The latest 140-output
 confirmation is pending and is not included as completed evidence.
 
+## Dual-layer fusion
+
+`backend/app/services/fusion/` composes the two routes: hybrid generation-time
+sampling plus the lexical feature channels, independent per-layer detection, a
+fixed evidence policy, and a signed SM2/SM3 passport that covers both layers.
+Imported text gets the lexical layer; locally generated text can carry both.
+This is an integration and evidence-strength step, not a measured accuracy gain.
+See [docs/fusion.md](docs/fusion.md) for the policy, CLI, demo and limits.
+
 ---
 
 ## What is this?
