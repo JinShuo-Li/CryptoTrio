@@ -2,7 +2,7 @@
 
 All raw local experiments, including failed and historical runs, are retained
 outside Git under `outputs/` or the documented historical archive. Model
-weights, identities, SQLite records, local logs and the in-progress confirmation
+weights, identities, SQLite records, local logs and raw generated texts
 are not published by this contribution.
 
 ## Committed evidence
@@ -18,7 +18,7 @@ source sample/metadata SM3 fingerprints against their saved evaluations.
 | `hybrid-pilot-tournament` | 9B small hybrid control | 24 | 6 / 6 |
 | `hybrid-pilot-hybrid` | 9B fixed 80:20 hybrid | 24 | 6 / 6 |
 
-There are **208 numerical records**, not 208 independent prompts. Each prompt
+This historical evidence directory has **208 numerical records**, not 208 independent prompts. Each prompt
 has plain/marked responses. The first comparison has 40 identical plain
 responses across mechanisms; the small pilot has 12. The earlier 80-output
 tournament repetition was not exported again because its texts matched the
@@ -72,9 +72,13 @@ The two experiments use different prompts and calibration sizes. Their rates
 must not be treated as a controlled before/after improvement. The hybrid's
 80:20 weight and heuristic weighted detector have no demonstrated superiority.
 The low thresholds in the small pilot yield high detection and high false
-positives together; never present detection alone. The 140-output confirmation
-with 60 calibration negatives and 20 held-out prompts is pending and has no
-result in this export.
+positives together; never present detection alone. The completed 140-output
+confirmation with 60 calibration negatives and 20 held-out prompts is exported
+separately in `confirmation-20261020/`; see
+[its results and schema](confirmation-results-20261020.md). It contains 80 shared
+plain responses and three sets of 20 marked responses, not three independent
+negative sets. Across both evidence directories there are 348 generated-response
+records; that total is not a count of independent prompts.
 
 The main 9B outputs are approximately 300–400 Chinese characters. A 512-token
 cap is not evidence that each sample is 512 tokens long. Per-profile timing
