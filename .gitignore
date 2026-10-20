@@ -66,3 +66,11 @@ Thumbs.db
 .watermark*.key
 outputs/
 /backend/watermarked*.txt
+
+# ---------- Local research assets (never publish keys or model weights) ----------
+.venv-qwen35/
+/models/
+/private/
+/outputs/
+/tmp/
+/.local-archive/
