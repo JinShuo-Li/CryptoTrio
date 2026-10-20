@@ -1,0 +1,46 @@
+{
+  "schema": "cryptotrio-public-numerical-evidence-v1",
+  "source_run": "manual-20261020-070119-165/tournament",
+  "profile": "tournament-hmac-sm3-h4-m30-v1",
+  "model": {
+    "model_id": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "loading": "bnb-nf4-double-bf16"
+  },
+  "sampling": {
+    "temperature": 0.8,
+    "top_k": 40,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "seed": 20261019,
+    "thinking": false
+  },
+  "tokenizer_sm3": "7d24293254ee24398ccba7c432075b16042df0a024c75ba274fd95aa4b4241e1",
+  "prompts_sm3": "b70696bd03eb9b6eb8be205e2980bf54a91a9135319575029328c8c062584fb8",
+  "source_fingerprints": {
+    "metadata.json": "6f80d781fc126440ca7bd594cbf69da839fb190b7b680352d67623e1d27054ca",
+    "samples.jsonl": "cddf70c9cc40126f8b45a40b90c50dec84ce323ed9dcaee8a66c7c77d3a4e667",
+    "summary.json": "13f8b8ebe85ed69f7a19744bbc0379e18dd83f24c760eee98753059e296d2e1e",
+    "evaluation.json": "d9a7be2b85fbbb30e215017ff3279e7db6997253b1faa841fcc23b9baea1c30d"
+  },
+  "generation_source_sm3": {
+    "scripts/gm_reproduce.py": "8da7dd7eee1cd6c88b824fb27c31763fd8c4897760329ebb31ba0e87b9698cf3",
+    "scripts/research_runtime.py": "74e72f95f0db5324c6fda61061940680da73e47af1b26fdf8b8c45e4bfed1356",
+    "scripts/local_model.py": "91539af41e7a0921c0e0948d9f633f20177f75d5480a80e064b519b88bbd93cb",
+    "backend/app/core/gm.py": "3a881606c59ee34ebab8b916188a10f0a3ce660eb4b9026a31eaf8553cec77bb",
+    "backend/app/services/synthid/gm.py": "b7106d4cc988a6eec2916bb6b31eec23a70fd068c338117c038acb3e824effd0",
+    "backend/app/services/synthid/league.py": "716ad4225788ca389624f040e714509f4bf87a10e7bcbf8cec8927a88e7f2e71",
+    "backend/app/services/provenance.py": "8cb7474cf765d0c427bb01b36a3da1c3b77d0685d61772269b015c670c98aae2"
+  },
+  "threshold": 0.5114695340501793,
+  "calibration_plain_count": 20,
+  "sample_count": 80,
+  "limitations": [
+    "Numeric projection only; raw text, tokens, proofs and all keys are omitted",
+    "Scores permit metric recounts but not independent keyed score reproduction",
+    "Plain controls are shared across mechanisms; repeated outputs are not independent",
+    "Recorded crypto/audit checks do not establish cryptographic certification"
+  ],
+  "samples_file": "qwen35-tournament.samples.jsonl",
+  "exported_samples_sm3": "1ee5ef97624a474586a82eb827d8a678ea43ad329e432a4527e7d13b7b329c80"
+}

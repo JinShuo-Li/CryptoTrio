@@ -1,0 +1,47 @@
+{
+  "schema": "cryptotrio-public-numerical-evidence-v1",
+  "source_run": "manual-20261020-115247-119/tournament",
+  "profile": "tournament-hmac-sm3-h4-m30-v1",
+  "model": {
+    "model_id": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "loading": "bnb-nf4-double-bf16"
+  },
+  "sampling": {
+    "temperature": 0.8,
+    "top_k": 40,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "seed": 20261020,
+    "thinking": false
+  },
+  "tokenizer_sm3": "7d24293254ee24398ccba7c432075b16042df0a024c75ba274fd95aa4b4241e1",
+  "prompts_sm3": "61c11f886f6542aa06a48f3daee48c586c5b3d0f38837efebe059fb3e9f716e4",
+  "source_fingerprints": {
+    "metadata.json": "d0b8cd77d24a7403cdf54d000f542ce72f490c6d07506f732fa0231a743d93fe",
+    "samples.jsonl": "b097990a52f39aede0b78520ea0096536cfad30ba3dfd30ab8194415a11a0d52",
+    "summary.json": "bbe8d12886fb1733ebacc10b91627210a1bf63c3a2f020b62be0fdf48a01242b",
+    "evaluation.json": "27a9980b658a31bd55b0a7aa95e14219ea5a02729e8fc23101de19c6541ad2ec"
+  },
+  "generation_source_sm3": {
+    "scripts/gm_reproduce.py": "34f91543f2b5f3f3e06caa8234e78b93dcb2f6158e5150d06cbec61212f7b4b4",
+    "scripts/research_runtime.py": "74e72f95f0db5324c6fda61061940680da73e47af1b26fdf8b8c45e4bfed1356",
+    "scripts/local_model.py": "91539af41e7a0921c0e0948d9f633f20177f75d5480a80e064b519b88bbd93cb",
+    "backend/app/core/gm.py": "3a881606c59ee34ebab8b916188a10f0a3ce660eb4b9026a31eaf8553cec77bb",
+    "backend/app/services/synthid/gm.py": "b7106d4cc988a6eec2916bb6b31eec23a70fd068c338117c038acb3e824effd0",
+    "backend/app/services/synthid/league.py": "716ad4225788ca389624f040e714509f4bf87a10e7bcbf8cec8927a88e7f2e71",
+    "backend/app/services/synthid/hybrid.py": "2ba2a0bc50a26f27d4788a187601f92461c86fbbcb25a1ff8f706f61254b84b8",
+    "backend/app/services/provenance.py": "8cb7474cf765d0c427bb01b36a3da1c3b77d0685d61772269b015c670c98aae2"
+  },
+  "threshold": 0.500801282051282,
+  "calibration_plain_count": 6,
+  "sample_count": 24,
+  "limitations": [
+    "Numeric projection only; raw text, tokens, proofs and all keys are omitted",
+    "Scores permit metric recounts but not independent keyed score reproduction",
+    "Plain controls are shared across mechanisms; repeated outputs are not independent",
+    "Recorded crypto/audit checks do not establish cryptographic certification"
+  ],
+  "samples_file": "hybrid-pilot-tournament.samples.jsonl",
+  "exported_samples_sm3": "4cd83728b1768c296d563a3fe6d2e09891e59dae0dd4f4e0a9a91e878a7d6efe"
+}
