@@ -108,13 +108,12 @@ def generate(args):
     store = RecordStore(args.database, identity)
     key = bytes.fromhex(identity["watermark_key"])
     wrong_key = secrets.token_bytes(32)
-    device = "cuda" if torch.cuda.is_available() and not args.cpu else "cpu"
     lock = json.loads(MODEL_LOCK.read_text(encoding="utf-8"))
     model_dir = active_model_dir()
     if not model_dir.is_dir() or model_dir.resolve().parent != (ROOT / "models").resolve():
         raise ValueError("Active model must exist in the local models directory")
-    print(f"Loading {lock['model_id']} on {device}; no network access", flush=True)
-    from local_model import load_local_model
+    from local_model import device_name, load_local_model, resolve_device, synchronize
+    print(f"Loading {lock['model_id']} on {resolve_device(args.cpu)}; no network access", flush=True)
     tokenizer, model, device = load_local_model(lock, cpu=args.cpu)
     # CPU oversubscription can dominate small-batch decoding on a laptop.
     torch.set_num_threads(4)
@@ -132,7 +131,7 @@ def generate(args):
                 "generation_mode": mode_selection,
                 "python": sys.version, "torch": torch.__version__, "transformers": transformers.__version__,
                 "platform": platform.platform(), "device": device,
-                "gpu": torch.cuda.get_device_name(0) if device == "cuda" else None,
+                "gpu": device_name(device),
                 "openssl_executable": openssl_path(), "watermark_key_id": watermark_key_id(key),
                 "wrong_key_id": watermark_key_id(wrong_key), "wrong_key_persisted": False,
                 "calibrated": False, "quality_review": "not performed",
@@ -174,13 +173,11 @@ def generate(args):
                 try:
                     set_seed(args.seed + index)
                     processor = GMProcessor(key, inputs.input_ids.shape[1], enabled=mode == "watermarked")
-                    if device == "cuda":
-                        torch.cuda.synchronize()
+                    synchronize(device)
                     started = time.perf_counter()
                     with torch.inference_mode():
                         output = model.generate(**inputs, **neutral, logits_processor=LogitsProcessorList([processor]))
-                    if device == "cuda":
-                        torch.cuda.synchronize()
+                    synchronize(device)
                     elapsed = time.perf_counter() - started
                     raw_ids = output[0, inputs.input_ids.shape[1]:].tolist()
                     text = tokenizer.decode(raw_ids, skip_special_tokens=True, clean_up_tokenization_spaces=False)
@@ -233,7 +230,7 @@ def generate(args):
                 except Exception as exc:
                     failures.append({"id": prompt["id"], "mode": mode, "error_type": type(exc).__name__})
                     print(f"FAILED {prompt['id']} {mode}: {type(exc).__name__}", flush=True)
-                    if isinstance(exc, torch.AcceleratorError):
+                    if isinstance(exc, getattr(torch, "AcceleratorError", ())):
                         fatal = True
                         break
             if fatal:
