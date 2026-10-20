@@ -1,0 +1,307 @@
+{
+  "schema": "cryptotrio-shared-control-evidence-v1",
+  "source_run": "confirmation-20261020-171236-198",
+  "completed_outputs": 140,
+  "model": {
+    "model_id": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "loading": "bnb-nf4-double-bf16"
+  },
+  "sampling": {
+    "temperature": 0.8,
+    "top_k": 40,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "seed": 20261021,
+    "thinking": false
+  },
+  "tokenizer_sm3": "7d24293254ee24398ccba7c432075b16042df0a024c75ba274fd95aa4b4241e1",
+  "prompts_sm3": "deb404fb9b985607d44119234b3dfa92e777fff9037e1938bcbc42f6cbb2567f",
+  "generation_source_sm3": {
+    "scripts/gm_reproduce.py": "7ec15a7b473810720413c679d14ef77951a2010b0ea6c01b8d585108661a6e75",
+    "scripts/gm_confirmation.py": "2795bfbf2ea8f2a6019fd48ab87760c2b1bdd3faec3b0c512041a3cf191d11b6",
+    "scripts/run-gm-confirmation.ps1": "8f99b2e13a604c78f029837a556e6e2f20aa2b9f82e26e8d852578079d127017",
+    "scripts/local_model.py": "91539af41e7a0921c0e0948d9f633f20177f75d5480a80e064b519b88bbd93cb",
+    "scripts/research_runtime.py": "74e72f95f0db5324c6fda61061940680da73e47af1b26fdf8b8c45e4bfed1356",
+    "scripts/evaluate_gm_scale.py": "e62249a4518dc7d8f21e621f4a5ed4ad36b29774ea3ddb7ca00253ed2e2a4d2b",
+    "backend/app/services/synthid/gm.py": "b7106d4cc988a6eec2916bb6b31eec23a70fd068c338117c038acb3e824effd0",
+    "backend/app/services/synthid/league.py": "716ad4225788ca389624f040e714509f4bf87a10e7bcbf8cec8927a88e7f2e71",
+    "backend/app/services/synthid/hybrid.py": "2ba2a0bc50a26f27d4788a187601f92461c86fbbcb25a1ff8f706f61254b84b8",
+    "backend/app/core/gm.py": "3a881606c59ee34ebab8b916188a10f0a3ce660eb4b9026a31eaf8553cec77bb",
+    "backend/app/services/provenance.py": "8cb7474cf765d0c427bb01b36a3da1c3b77d0685d61772269b015c670c98aae2",
+    "backend/examples/gm-confirmation-topics.json": "6142ad5a4686650b4b20e7fd8e13b75ee5b5032dce0bc5422a5d4f51eef75252"
+  },
+  "source_protocol_fingerprints": {
+    "plan.json": "52439f0fa00d688d9a41ab24cf3804987a4565554ca880c0ef5db2197307ae2f",
+    "calibration.json": "cdbd7e402a454a9783b3a992b89ca9cb732dd17ef3383abe01e8ed46aa08fc69",
+    "confirmation.json": "7714afddff5aa4d8a578cf76bee351db9355ed6b57ad1239ee80a3e80d3ba8c8"
+  },
+  "source_run_fingerprints": {
+    "plain": {
+      "metadata.json": "9cfac06bb88938e9b05888582e33b2e2977bcb32a2b88dec5634148b5f176c98",
+      "samples.jsonl": "04890a24142dc9f9018bfd53c88ed276dd0c88f02bfed06aadf461d4f553b3e7",
+      "summary.json": "40c301b14392bad0f273096e4d4c8a5bdb4bcea323fbe64b366b90385f3a2cd7"
+    },
+    "tournament": {
+      "metadata.json": "d49cd7f9f46f325d2d3463fd0187db5277d9acb4cdadf5c21d13716257d949cf",
+      "samples.jsonl": "34d207849c1de22bc7c5fef32fd323195be661ce6aa95049157e85b188b4725c",
+      "summary.json": "e4a4d74ca56afcf093dbebce8b0a6b3dfd1f688f4aa9eb9d9c4a670875ccadaa"
+    },
+    "league": {
+      "metadata.json": "078eb4410982b46d7098aeefd19c9b5372714ac6bee28defb068621ebdafcb77",
+      "samples.jsonl": "d573ba41a4ad55c2ebe6eb269f6199df732eb1f833b2a99c570eb07442e5ab6a",
+      "summary.json": "cd51e9d43b9d1c8bebfe562293a69ff21cf8dffe5236be704657a4f5cc4fb1ff"
+    },
+    "hybrid": {
+      "metadata.json": "f7f30fb45275a0546a840d15417486a64c5c17cc7fb6427ba15156f451a2f834",
+      "samples.jsonl": "7170a344fcfb8afa7eb26d279ecf77a07a63712ac39315284091974da0d149f2",
+      "summary.json": "73460eb5e193118704ce4c5a3b85fce1fda99fdec8e71965d4ef901d004cfe51"
+    }
+  },
+  "results": {
+    "tournament": {
+      "threshold": 0.5116743471582181,
+      "plain": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 1,
+        "positive_rate": 0.05,
+        "wilson_95": [
+          0.008881448800795402,
+          0.23613119344674205
+        ],
+        "mean_g_eligible": 0.501180546722533
+      },
+      "watermarked": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 20,
+        "positive_rate": 1.0,
+        "wilson_95": [
+          0.8388748419471806,
+          1
+        ],
+        "mean_g_eligible": 0.5362743878189521
+      },
+      "marked_after_10pct_character_deletion": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 10,
+        "positive_rate": 0.5,
+        "wilson_95": [
+          0.2992980081982123,
+          0.7007019918017877
+        ],
+        "mean_g_eligible": 0.5116798852498537
+      },
+      "wrong_key_on_marked": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 0,
+        "positive_rate": 0.0,
+        "wilson_95": [
+          0,
+          0.16112515805281938
+        ],
+        "mean_g_eligible": 0.49823050775193145
+      },
+      "score_separation": {
+        "auc_eligible": 1.0,
+        "paired_eligible": 20,
+        "paired_marked_higher": 20,
+        "paired_equal": 0
+      },
+      "generation_seconds_median": 61.41162234999865,
+      "publication_seconds_median": 0.10412410000026284,
+      "detection_seconds_median": 0.002213050000136718,
+      "visible_characters_median": 357.5,
+      "recorded_crypto_checks_passed": true
+    },
+    "league": {
+      "threshold": 0.5344398340248963,
+      "plain": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 0,
+        "positive_rate": 0.0,
+        "wilson_95": [
+          0,
+          0.16112515805281938
+        ],
+        "mean_g_eligible": 0.5001043871803541
+      },
+      "watermarked": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 15,
+        "positive_rate": 0.75,
+        "wilson_95": [
+          0.531299122381256,
+          0.8881382985923343
+        ],
+        "mean_g_eligible": 0.5457367734831118
+      },
+      "marked_after_10pct_character_deletion": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 5,
+        "positive_rate": 0.25,
+        "wilson_95": [
+          0.11186170140766569,
+          0.468700877618744
+        ],
+        "mean_g_eligible": 0.5228933916169605
+      },
+      "wrong_key_on_marked": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 1,
+        "positive_rate": 0.05,
+        "wilson_95": [
+          0.008881448800795402,
+          0.23613119344674205
+        ],
+        "mean_g_eligible": 0.5060879725923496
+      },
+      "score_separation": {
+        "auc_eligible": 0.9925,
+        "paired_eligible": 20,
+        "paired_marked_higher": 20,
+        "paired_equal": 0
+      },
+      "generation_seconds_median": 63.385159550001845,
+      "publication_seconds_median": 0.10182354999778909,
+      "detection_seconds_median": 0.00202740000167978,
+      "visible_characters_median": 363.5,
+      "recorded_crypto_checks_passed": true
+    },
+    "hybrid": {
+      "threshold": 0.5126417704011066,
+      "plain": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 0,
+        "positive_rate": 0.0,
+        "wilson_95": [
+          0,
+          0.16112515805281938
+        ],
+        "mean_g_eligible": 0.5009653148140972
+      },
+      "watermarked": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 20,
+        "positive_rate": 1.0,
+        "wilson_95": [
+          0.8388748419471806,
+          1
+        ],
+        "mean_g_eligible": 0.5266931799199005
+      },
+      "marked_after_10pct_character_deletion": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 9,
+        "positive_rate": 0.45,
+        "wilson_95": [
+          0.2581978582556243,
+          0.6579146575496577
+        ],
+        "mean_g_eligible": 0.5121704071828105
+      },
+      "wrong_key_on_marked": {
+        "total": 20,
+        "eligible": 20,
+        "abstained": 0,
+        "positive": 1,
+        "positive_rate": 0.05,
+        "wilson_95": [
+          0.008881448800795402,
+          0.23613119344674205
+        ],
+        "mean_g_eligible": 0.4991241135988823
+      },
+      "score_separation": {
+        "auc_eligible": 1.0,
+        "paired_eligible": 20,
+        "paired_marked_higher": 20,
+        "paired_equal": 0
+      },
+      "generation_seconds_median": 62.62999440000203,
+      "publication_seconds_median": 0.09848894999595359,
+      "detection_seconds_median": 0.005368000001908513,
+      "visible_characters_median": 373.0,
+      "recorded_crypto_checks_passed": true
+    }
+  },
+  "limitations": [
+    "20 held-out prompts; grouped topics; single model, embedding key and generation seed",
+    "Shared plain controls count once, not three independent negative sets",
+    "Max-plain thresholds do not guarantee a population false-positive rate",
+    "New prompts only; no human-authored or other-model negative corpus",
+    "No human naturalness review or synonym/paraphrase attack in this batch",
+    "Mechanisms use different compute/bit budgets; sequential times are descriptive",
+    "Wrong-key probes use one different random key per run, not a common multi-key study",
+    "Crypto/audit checks are recorded generation checks, not independent signature re-verification"
+  ],
+  "calibration_plain_count": 60,
+  "evaluation_plain_count": 20,
+  "files": {
+    "plain": {
+      "name": "plain.samples.jsonl",
+      "sm3": "34715097a154b327c98c7bd83b9c4ac24d82b74464e69656b1fa47b629a82a05",
+      "rows": 80
+    },
+    "tournament": {
+      "name": "tournament.samples.jsonl",
+      "sm3": "efb4692519af6a2823b2a276f7024dbf79061919d89142bb9708401d8a671b2b",
+      "rows": 20
+    },
+    "league": {
+      "name": "league.samples.jsonl",
+      "sm3": "0a6152beea53f66a12e63cac81d79d400612374a5e254a1aadfd85810db8113d",
+      "rows": 20
+    },
+    "hybrid": {
+      "name": "hybrid.samples.jsonl",
+      "sm3": "f52ca8e6e66f839d666bd6b8aa23d2b18bda16344d22cd71ef1ad805fe636188",
+      "rows": 20
+    }
+  },
+  "throughput": {
+    "plain": {
+      "generated_tokens": 18283,
+      "generation_seconds": 4987.266708299994,
+      "aggregate_tokens_per_second": 3.665935886198497
+    },
+    "tournament": {
+      "generated_tokens": 4429,
+      "generation_seconds": 1225.7909364000006,
+      "aggregate_tokens_per_second": 3.613177311465066
+    },
+    "league": {
+      "generated_tokens": 4593,
+      "generation_seconds": 1290.584760000016,
+      "aggregate_tokens_per_second": 3.5588518804452196
+    },
+    "hybrid": {
+      "generated_tokens": 4666,
+      "generation_seconds": 1287.3255568000095,
+      "aggregate_tokens_per_second": 3.624568762231821
+    }
+  },
+  "projection": "Numerical evidence only; no text, token IDs, proofs, keys or private paths",
+  "timing": "Generated token count / generate wall time including prefill and processors; excludes loading and publication"
+}

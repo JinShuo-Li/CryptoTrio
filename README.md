@@ -12,8 +12,10 @@ proofs and SM4-protected prompts. It complements the existing lexical/import
 path. Start with [the team integration guide](docs/research/team-handoff.md),
 [interfaces](docs/research/interfaces.md), [data and results](docs/research/data.md),
 and [setup](docs/research/setup.md). The hybrid is the selected research design;
-an accuracy advantage has not been established. The latest 140-output
-confirmation is pending and is not included as completed evidence.
+an accuracy advantage has not been established. The completed 140-output
+[confirmation](docs/research/confirmation-results-20261020.md) observed hybrid
+original detection of 20/20 and plain false positives of 0/20, with numerical
+evidence and a model-free recount command.
 
 ---
 

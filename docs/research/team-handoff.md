@@ -22,10 +22,11 @@ The user selected hybrid as the research design. Direct `gm_reproduce.py`
 generation and detection default to hybrid; always explicitly specify the
 profile in integrations. Selection is not a claim of superior performance:
 the six-prompt hybrid pilot had 4/6 plain false positives versus tournament's
-2/6. Both detected 6/6 originals. A new confirmation increases calibration
-plain samples to 60 and compares all three mechanisms on 20 held-out prompts.
-That confirmation is **pending at this handoff**, regardless of later local
-files appearing while this PR is reviewed.
+2/6. Both detected 6/6 originals. The completed 140-output confirmation uses
+60 calibration plain responses and 20 held-out prompts. Hybrid detected 20/20
+originals with 0/20 plain false positives, versus tournament's 20/20 and 1/20;
+deletion detection was 9/20 versus 10/20. These small differences do not
+establish overall superiority. See [the confirmation report](confirmation-results-20261020.md).
 
 No training/fine-tuning is performed. Novelty claims should describe the
 implemented adaptation and empirical exploration, not an invention of the
@@ -90,9 +91,9 @@ included tests.
 2. Run the CPU checks from [setup](setup.md); no model weights are needed.
 3. Recount the committed results with `python scripts/check_research_evidence.py`.
 4. Decide the shared provenance envelope and API adapter with the other branch.
-5. Run model experiments manually only; the running local confirmation retains
-   its original frozen source files. Do not replace that checkout mid-run.
+5. Run model experiments manually only; preserve the completed confirmation
+   and its frozen source files. Do not replace an active experiment checkout mid-run.
 
 Setup helpers in this PR also support first installation without an existing
 identity/model lock; this was tested with synthetic activation files. These
-packaging fixes were made in an isolated checkout, not in the active experiment.
+packaging fixes were made in an isolated checkout, not in the experiment checkout.

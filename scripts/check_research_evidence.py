@@ -5,6 +5,7 @@ from pathlib import Path
 
 from evaluate_gm_scale import tally
 from export_research_evidence import digest
+from confirmation_evidence import check as check_confirmation
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,6 +32,7 @@ def main():
         counts = [tally(group, meta["threshold"]) for group in (marked, plain, deleted)]
         print(metadata_path.stem + ": TP, FP, deletion TP = " +
               ", ".join(f"{r['positive']}/{r['total']}" for r in counts))
+    check_confirmation()
 
 
 if __name__ == "__main__":

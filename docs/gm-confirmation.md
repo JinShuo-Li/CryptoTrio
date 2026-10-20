@@ -6,6 +6,10 @@ Historical experiments must explicitly select their recorded profile when
 rescoring. The chat demo still uses its existing tournament implementation.
 Selecting the hybrid design does not establish an accuracy advantage.
 
+Update: this 140-output confirmation completed on 2026-10-20. See the
+[results and numerical evidence](research/confirmation-results-20261020.md).
+The frozen protocol below is retained for reproducibility.
+
 ## Evidence so far
 
 The completed 48-output pilot is

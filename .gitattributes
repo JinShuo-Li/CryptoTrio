@@ -1,2 +1,3 @@
 # Keep published evidence bytes stable across Windows and Unix checkouts.
 /docs/research/evidence/*.samples.jsonl text eol=lf
+/docs/research/confirmation-20261020/*.samples.jsonl text eol=lf
