@@ -4,6 +4,10 @@ This workflow freezes the implementation, generated articles, watermarked texts,
 and detector settings before running attacks. It uses the standard library and
 makes no API calls. This experiment does not change embedding or detection logic.
 
+For edits resembling human proofreading and local wording changes, see the
+[bounded natural-edit evaluation](natural-edit-evaluation.md). Its prompts forbid
+major rewriting and its runner enforces local edit budgets before reporting.
+
 ## Freeze a clean baseline
 
 Run from the repository root after generating the batches described in

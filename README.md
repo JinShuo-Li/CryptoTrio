@@ -81,6 +81,13 @@ Future web scaffolding can add `backend/app/api/`, `models/`, `schemas/`, and `m
 - **Cryptography.** Use the Chinese commercial algorithms (SM2 / SM3 / SM4) on the protected paths — not RSA / AES / SHA. Never commit real keys or secrets.
 - **Evaluation.** Keep the detection-rate / false-positive / robustness experiments scriptable so results are reproducible for the final report. See [the robustness workflow](docs/watermark-robustness.md) for frozen baselines, independent attack scripts, and paired reports.
 
+The [natural-edit evaluation](docs/natural-edit-evaluation.md) adds bounded
+proofreading and local wording changes, with saved prompts, strict patch budgets,
+paired original/watermarked controls, and offline detection reports.
+Its first breadth × edit-intensity parameter pilot is driven by
+`scripts/watermark_natural_grid.py` and reports edit coverage separately from
+watermark survival.
+
 ## Getting started
 
 The migrated watermark prototype has no third-party runtime dependencies. Use Python 3.10+ linked to OpenSSL with SM3 support. From the repository root:
