@@ -8,8 +8,19 @@ from collections import Counter
 from pathlib import Path
 
 from .core import Watermarker
-from .features import INDEPENDENT_CHANNEL_GROUPS, INDEPENDENT_FEATURE_CHANNELS
-from .lexicon import EXPRESSION_PATTERN, SENTENCE_PATTERN, WORD_TO_GROUP, canonicalize
+from .features import INDEPENDENT_CHANNEL_GROUPS, INDEPENDENT_FEATURE_CHANNELS, INDEPENDENT_FEATURE_VERSION
+from .lexicon import (
+    CARRIER_POLICY_VERSION,
+    DOMAINS,
+    EXPRESSION_PATTERN,
+    GROUPS,
+    LEXICON_VERSION,
+    SENTENCE_PATTERN,
+    WORD_TO_GROUP,
+    carrier_context,
+    is_safe_carrier,
+    is_selected_carrier,
+)
 
 
 def load_samples(filename: str) -> list[tuple[str, str]]:
@@ -47,6 +58,9 @@ def analyze_text_coverage(text: str, min_evidence: int = 20) -> dict[str, object
     all_occurrences = Counter()
     all_groups: set[str] = set()
     channel_occurrences = Counter()
+    domain_raw = Counter()
+    domain_safe = Counter()
+    domain_selected = Counter()
     channel_groups: dict[str, set[str]] = {
         channel: set() for channel in INDEPENDENT_FEATURE_CHANNELS
     }
@@ -57,16 +71,27 @@ def analyze_text_coverage(text: str, min_evidence: int = 20) -> dict[str, object
     for sentence_match in SENTENCE_PATTERN.finditer(text):
         sentence_count += 1
         sentence = sentence_match.group()
-        context = canonicalize(sentence)
+        sentence_groups: set[str] = set()
         for match in EXPRESSION_PATTERN.finditer(sentence):
-            group_id = WORD_TO_GROUP[match.group()].group_id
+            group = WORD_TO_GROUP[match.group()]
+            group_id = group.group_id
             all_occurrences[group_id] += 1
             all_groups.add(group_id)
+            domain_raw[group.domain] += 1
+            if is_safe_carrier(sentence, match.start(), match.end()):
+                domain_safe[group.domain] += 1
+            if not is_selected_carrier(sentence, match.start(), match.end()):
+                continue
+            domain_selected[group.domain] += 1
+            context = carrier_context(sentence, match.start(), match.end())
             for channel, group_ids in INDEPENDENT_CHANNEL_GROUPS.items():
                 if group_id not in group_ids:
                     continue
                 channel_occurrences[channel] += 1
                 channel_groups[channel].add(group_id)
+                if group_id in sentence_groups:
+                    continue
+                sentence_groups.add(group_id)
                 channel_evidence[channel].add((context, group_id))
 
     channels = {
@@ -82,6 +107,11 @@ def analyze_text_coverage(text: str, min_evidence: int = 20) -> dict[str, object
         }
         for channel in INDEPENDENT_FEATURE_CHANNELS
     }
+    group_domains = {group.group_id: group.domain for group in GROUPS}
+    domain_evidence = Counter(
+        group_domains[group_id]
+        for evidence in channel_evidence.values() for _, group_id in evidence
+    )
     return {
         "characters": len(text),
         "sentence_count": sentence_count,
@@ -92,6 +122,15 @@ def analyze_text_coverage(text: str, min_evidence: int = 20) -> dict[str, object
             len(channel_evidence[channel]) for channel in INDEPENDENT_FEATURE_CHANNELS
         ),
         "channels": channels,
+        "domains": {
+            domain: {
+                "raw_occurrences": domain_raw[domain],
+                "safe_occurrences": domain_safe[domain],
+                "selected_occurrences": domain_selected[domain],
+                "evidence_count": domain_evidence[domain],
+            }
+            for domain in DOMAINS
+        },
     }
 
 
@@ -125,7 +164,9 @@ def coverage_report(
             / len(entries),
         }
     return {
-        "coverage_version": "independent-carriers-v2",
+        "coverage_version": INDEPENDENT_FEATURE_VERSION,
+        "lexicon_version": LEXICON_VERSION,
+        "carrier_policy_version": CARRIER_POLICY_VERSION,
         "documents": len(analyses),
         "min_evidence": min_evidence,
         "corpus_sm3": hashlib.new(

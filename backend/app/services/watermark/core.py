@@ -9,7 +9,9 @@ from .lexicon import (
     LEXICON_VERSION,
     SENTENCE_PATTERN,
     WORD_TO_GROUP,
+    carrier_context,
     canonicalize,
+    is_selected_carrier,
 )
 from .reviewer import MechanicalReviewer, Proposal, ReviewError, Reviewer
 
@@ -82,12 +84,15 @@ class Watermarker:
         proposed = 0
         for sentence_index, sentence_match in enumerate(SENTENCE_PATTERN.finditer(text)):
             sentence = sentence_match.group()
-            context = canonicalize(sentence)
+            sentence_anchor = canonicalize(sentence)
             proposals: list[Proposal] = []
             for slot_index, match in enumerate(EXPRESSION_PATTERN.finditer(sentence)):
                 occurrences += 1
+                if not is_selected_carrier(sentence, match.start(), match.end()):
+                    continue
                 source = match.group()
                 group = WORD_TO_GROUP[source]
+                context = carrier_context(sentence, match.start(), match.end())
                 target = self._target_for(group, context)
                 if target is not None and source != target:
                     proposals.append(
@@ -137,7 +142,7 @@ class Watermarker:
                     for item in sentence_edits
                 ],
             )
-            if canonicalize(edited_sentence) != context:
+            if canonicalize(edited_sentence) != sentence_anchor:
                 errors.append({"sentence_index": sentence_index, "reason": "Canonical anchor changed; edits skipped."})
                 continue
             edits.extend(sentence_edits)
@@ -177,16 +182,22 @@ class Watermarker:
         seen: set[tuple[str, str]] = set()
         for sentence_match in SENTENCE_PATTERN.finditer(text):
             sentence = sentence_match.group()
-            context = canonicalize(sentence)
+            sentence_groups: set[str] = set()
             for match in EXPRESSION_PATTERN.finditer(sentence):
                 occurrences += 1
+                if not is_selected_carrier(sentence, match.start(), match.end()):
+                    continue
                 source = match.group()
                 group = WORD_TO_GROUP[source]
+                context = carrier_context(sentence, match.start(), match.end())
                 target = self._target_for(group, context)
                 if target is None:
                     continue
                 evidence_id = (context, group.group_id)
                 # The same group/context cannot inflate evidence by repetition.
+                if group.group_id in sentence_groups:
+                    continue
+                sentence_groups.add(group.group_id)
                 if evidence_id in seen:
                     continue
                 seen.add(evidence_id)

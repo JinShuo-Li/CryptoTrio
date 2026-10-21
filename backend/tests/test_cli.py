@@ -113,11 +113,11 @@ class CliTests(unittest.TestCase):
             self.assertEqual(data["detection"]["verdict"], "watermark_supported")
             self.assertEqual(
                 set(data["channel_edits"]),
-                {"pinyin", "strokes", "radicals"},
+                {"pinyin", "strokes", "radicals", "terminology", "lexical"},
             )
             self.assertEqual(
                 set(data["detection"]["channels"]),
-                {"pinyin", "strokes", "radicals"},
+                {"pinyin", "strokes", "radicals", "terminology", "lexical"},
             )
             code, report, errors = self.run_cli(
                 ["detect", *selection, "--input", str(output)]
@@ -131,6 +131,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(json.loads(report)["unicode_version"], "17.0.0")
         self.assertTrue(json.loads(report)["eligible_groups"])
 
+    def test_domain_lexicon_catalog_does_not_require_key(self):
+        code, report, errors = self.run_cli(["lexicon-catalog", "--domain", "machine-learning"])
+        self.assertEqual(code, 0, errors)
+        data = json.loads(report)
+        self.assertEqual(len(data["groups"]), 6)
+        self.assertTrue(all(group["domain"] == "machine-learning" for group in data["groups"]))
+        self.assertIn("sampling", data["weight_meaning"])
+
     def test_independent_feature_catalog_does_not_require_key(self):
         code, report, errors = self.run_cli(
             ["feature-catalog", "--feature-channel", "independent"]
@@ -138,7 +146,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0, errors)
         self.assertEqual(
             set(json.loads(report)["channels"]),
-            {"pinyin", "strokes", "radicals"},
+            {"pinyin", "strokes", "radicals", "terminology", "lexical"},
         )
 
     def test_analyze_reports_text_statistics(self):
@@ -179,7 +187,7 @@ class CliTests(unittest.TestCase):
                     "generate-corpus", "--topic", "访问控制", "--group", "g01",
                     "--group", "g17", "--output", str(output),
                     "--manifest-output", str(manifest), "--min-chars", "20",
-                    "--max-chars", "120", "--temperature", "0",
+                    "--max-chars", "120", "--temperature", "0", "--min-evidence", "2",
                 ])
             self.assertEqual(code, 0, errors)
             self.assertEqual(json.loads(report)["samples"], 1)

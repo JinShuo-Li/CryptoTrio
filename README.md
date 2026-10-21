@@ -79,7 +79,14 @@ Future web scaffolding can add `backend/app/api/`, `models/`, `schemas/`, and `m
 
 - **Watermarking (the core).** A workable direction is *key-driven synonym substitution*: derive a watermark bitstream from a key (e.g. via SM3 / HMAC), locate replaceable words using a Chinese segmenter and a synonym lexicon, and pick synonyms deterministically from the key. Add an error-correcting code and a synchronization scheme for robustness against edits, and decide detection with a statistical test (z-score / p-value). See [AGENTS.md](AGENTS.md) for more detail.
 - **Cryptography.** Use the Chinese commercial algorithms (SM2 / SM3 / SM4) on the protected paths — not RSA / AES / SHA. Never commit real keys or secrets.
-- **Evaluation.** Keep the detection-rate / false-positive / robustness experiments scriptable so results are reproducible for the final report.
+- **Evaluation.** Keep the detection-rate / false-positive / robustness experiments scriptable so results are reproducible for the final report. See [the robustness workflow](docs/watermark-robustness.md) for frozen baselines, independent attack scripts, and paired reports.
+
+The [natural-edit evaluation](docs/natural-edit-evaluation.md) adds bounded
+proofreading and local wording changes, with saved prompts, strict patch budgets,
+paired original/watermarked controls, and offline detection reports.
+Its first breadth × edit-intensity parameter pilot is driven by
+`scripts/watermark_natural_grid.py` and reports edit coverage separately from
+watermark survival.
 
 ## Getting started
 
@@ -103,7 +110,13 @@ Keys and generated outputs are ignored by Git. Existing key and output files are
 
 See the [watermark guide](docs/watermark.md) for optional model review, programmatic use, detection fields, and limitations. The [original proposal](docs/proposal.md) records future goals. Optional model authentication is documented in [`.env.example`](.env.example); export the variable before running the CLI, which does not automatically load `.env`.
 
-For controlled carrier experiments, see [controlled corpus generation](docs/corpus-generation.md). The DeepSeek-backed generator requires `DEEPSEEK_API_KEY` and writes a JSONL corpus with a reproducibility manifest.
+For controlled carrier experiments, see [controlled corpus generation](docs/corpus-generation.md). The DeepSeek-backed generator requires `DEEPSEEK_API_KEY` and writes a JSONL corpus with a reproducibility manifest. The repository-level demo script can run generation, coverage, embedding, and detection in one command.
+
+For vocabulary discovery from natural prose, see the [cryptography corpus pilot](docs/cryptography-corpus.md).
+Run `python3 scripts/cryptography_corpus.py plan` to write its ten-topic catalog,
+then `python3 scripts/cryptography_corpus.py generate` to request articles and
+compute vocabulary and carrier coverage. This script accepts the API key from
+the root `.env`; prompts have no watermark vocabulary or evidence quota.
 
 The `analyze` command exposes deterministic text statistics for calibration,
 and `embed --audit-output [file]` writes an HMAC-SM3 integrity record with text
@@ -116,14 +129,26 @@ pinyin, stroke, and radical feature channels. Use `demo --scheme features` from
 `backend/`, or compare it with the lexical scheme using
 `python3 -m app.services.watermark.evaluate --seed 42 --trials 4`. The built-in
 evaluation is synthetic; it does not establish real-world detection rates.
-The `feature-channels` scheme gives pinyin, stroke, and radical carriers
+The `feature-channels` scheme gives pinyin, stroke, radical, terminology, and lexical prose carriers
 separate owner groups and reports per-channel detection scores; it is intended
 for controlled channel experiments and still uses the fixed expression lexicon.
 Use `python3 -m app.services.watermark coverage --input [corpus.jsonl]` to
-measure carrier coverage before expanding that lexicon, and add
-`--include-independent` to the reproducible evaluator to include all three
+measure carrier coverage, and add
+`--include-independent` to the reproducible evaluator to include all five
 independent channels.
+
+The [domain terminology experiment](docs/domain-lexicon.md) adds 24 weighted
+noun pairs in information security, software engineering, machine learning,
+and cryptography.
+Weights control carrier sampling rather than multiplying detection evidence.
+The [contextual prose expansion](docs/prose-carriers.md) adds 18 conditional,
+action, and participant pairs and enables all five previously unassigned
+expression groups. Shared hardcoded guards protect technical compounds before
+embedding and detection.
+Inspect them with `lexicon-catalog --domain machine-learning` from `backend/`,
+or run `python3 scripts/controlled_pipeline_demo.py --offline --domain machine-learning`
+from the repository root.
 
 ## Status
 
-Working Python watermark prototype migrated from AIGC: HMAC-SM3 expression selection, embedding, blind detection, optional model review, CLI, sample text, text statistics, audit records, SM2 audit signatures, and 59 unit tests. A fixed-key feature baseline, independently controlled channels, ensemble channel, and reproducible paired evaluation are available; style/VAE key routing is not implemented. Detection thresholds remain uncalibrated; the feature baseline's analytical null p-value is not a source probability. The offline demo uses mechanical substitutions without semantic review. Web APIs, SM4 storage, error-correcting codes, and statistical calibration remain planned. See [AGENTS.md](AGENTS.md) for contributor and agent guidance.
+Working Python watermark prototype migrated from AIGC: HMAC-SM3 expression selection, embedding, blind detection, optional model review, CLI, sample text, text statistics, audit records, SM2 audit signatures, and standard-library unit tests. A fixed-key feature baseline, independently controlled channels, ensemble channel, and reproducible paired evaluation are available; style/VAE key routing is not implemented. Detection thresholds remain uncalibrated; the feature baseline's analytical null p-value is not a source probability. The offline demo uses mechanical substitutions without semantic review. Web APIs, SM4 storage, error-correcting codes, and statistical calibration remain planned. See [AGENTS.md](AGENTS.md) for contributor and agent guidance.

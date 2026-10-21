@@ -31,6 +31,7 @@ from .coverage import coverage_report, load_samples
 from app.core.crypto import generate_key
 from .reviewer import LocalModelReviewer, MechanicalReviewer, Reviewer
 from .text_features import extract_text_features
+from .lexicon import DOMAINS, lexicon_catalog
 
 
 def _json_print(value: object) -> None:
@@ -92,7 +93,7 @@ def _add_scheme_args(parser: argparse.ArgumentParser) -> None:
         default="lexical",
         help=(
             "Watermark scheme; feature-channels gives pinyin, strokes, and "
-            "radicals separate carrier groups."
+            "radicals, terminology, and lexical prose separate carrier groups."
         ),
     )
     parser.add_argument("--feature-channel", choices=ALL_FEATURE_CHANNELS, default="joint",
@@ -147,6 +148,9 @@ def _build_parser() -> argparse.ArgumentParser:
     analyze_parser = subparsers.add_parser("analyze", help="Extract descriptive text statistics without embedding.")
     _add_text_args(analyze_parser)
 
+    lexicon_parser = subparsers.add_parser("lexicon-catalog", help="Inspect domain terms and sampling weights.")
+    lexicon_parser.add_argument("--domain", choices=DOMAINS)
+
     coverage_parser = subparsers.add_parser(
         "coverage", help="Report public carrier coverage for a JSONL corpus."
     )
@@ -172,6 +176,10 @@ def _build_parser() -> argparse.ArgumentParser:
     corpus_parser.add_argument("--temperature", type=float, default=0.7)
     corpus_parser.add_argument("--max-attempts", type=int, default=3)
     corpus_parser.add_argument("--seed", type=int)
+    corpus_parser.add_argument(
+        "--min-evidence", type=int, default=20,
+        help="Minimum aggregate watermark evidence required in each generated sample.",
+    )
     corpus_parser.add_argument("--model", default=os.environ.get("DEEPSEEK_MODEL", DEFAULT_MODEL))
     corpus_parser.add_argument(
         "--base-url", default=os.environ.get("DEEPSEEK_BASE_URL", DEFAULT_BASE_URL),
@@ -191,7 +199,7 @@ def _demo_text() -> str:
         "资源调度", "信息检索", "文档管理", "内容审核", "系统监控", "任务分配",
     )
     return "\n".join(
-        f"此外，在{topic}任务中，通常可以采用分阶段方案提高处理效率，因此需要先检查输入质量。"
+        f"此外，{topic}通常采用{topic}方案提高{topic}的处理效率，因此需要检查输入质量。"
         for topic in topics
     )
 
@@ -261,6 +269,8 @@ def main(argv: list[str] | None = None) -> int:
                 else feature_catalog(args.feature_channel)
             )
             _json_print(catalog)
+        elif args.command == "lexicon-catalog":
+            _json_print(lexicon_catalog(args.domain))
         elif args.command == "analyze":
             _json_print(extract_text_features(_read_text(args)).as_dict())
         elif args.command == "coverage":
@@ -281,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
                 temperature=args.temperature,
                 max_attempts=args.max_attempts,
                 seed=args.seed,
+                min_evidence=args.min_evidence,
             )
             generator = DeepSeekCorpusGenerator(
                 api_key=api_key,

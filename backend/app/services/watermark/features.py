@@ -15,12 +15,15 @@ from .lexicon import (
     SENTENCE_PATTERN,
     ExpressionGroup,
     WORD_TO_GROUP,
-    canonicalize,
+    carrier_context,
+    is_selected_carrier,
 )
 from .unihan_subset import CHARACTER_SHAPES, UNICODE_VERSION
 
-FEATURE_ALGORITHM_VERSION = "lexical-feature-hmac-sm3-v1"
-FEATURE_VERSION = "mandarin-unihan17-v2"
+FEATURE_ALGORITHM_VERSION = "lexical-feature-hmac-sm3-v2-window16"
+FEATURE_VERSION = "mandarin-unihan17-v5-contextual-prose"
+# Preserve the pinned public feature bits for the original expressions.
+FEATURE_CODE_VERSION = "mandarin-unihan17-v2"
 BASE_FEATURE_CHANNELS = ("joint", "pinyin", "strokes", "radicals")
 FEATURE_CHANNELS = BASE_FEATURE_CHANNELS
 ALL_FEATURE_CHANNELS = (*BASE_FEATURE_CHANNELS, "ensemble")
@@ -28,12 +31,17 @@ ALL_FEATURE_CHANNELS = (*BASE_FEATURE_CHANNELS, "ensemble")
 # These channels are deliberately kept separate in the orthogonal mode below.
 # A carrier occurrence belongs to one owner, so applying one channel cannot
 # overwrite a replacement made by another channel.
-INDEPENDENT_FEATURE_CHANNELS = ("pinyin", "strokes", "radicals")
-INDEPENDENT_FEATURE_VERSION = "independent-carriers-v2"
+INDEPENDENT_FEATURE_CHANNELS = ("pinyin", "strokes", "radicals", "terminology", "lexical")
+INDEPENDENT_FEATURE_VERSION = "independent-carriers-v5-contextual-prose"
+LEXICAL_INDEX_CHANNELS = frozenset(("terminology", "lexical"))
 INDEPENDENT_CHANNEL_GROUPS = {
     "pinyin": frozenset(("g03", "g10", "g11", "g12", "g13", "g15", "g22")),
     "strokes": frozenset(("g01", "g08", "g09", "g17", "g18", "g19", "g24")),
     "radicals": frozenset(("g04", "g06", "g07", "g14", "g16")),
+    "terminology": frozenset(group.group_id for group in GROUPS if group.kind == "noun"),
+    "lexical": frozenset(("g02", "g05", "g20", "g21", "g23")) | frozenset(
+        group.group_id for group in GROUPS if group.kind == "prose"
+    ),
 }
 
 
@@ -81,7 +89,9 @@ EXPRESSION_FEATURES = {
     )
     for expression, reading in _PINYIN.items()
 }
-if set(EXPRESSION_FEATURES) != set(WORD_TO_GROUP):
+if set(EXPRESSION_FEATURES) != {
+    word for word, group in WORD_TO_GROUP.items() if group.kind == "expression"
+}:
     raise ValueError("The expression and feature catalogues must cover the same words.")
 for _expression, _metadata in EXPRESSION_FEATURES.items():
     if len(_metadata.pinyin) != len(_expression):
@@ -110,7 +120,7 @@ def feature_code(expression: str, channel: str = "joint") -> int:
     metadata = EXPRESSION_FEATURES[expression]
     signature = asdict(metadata) if channel == "joint" else getattr(metadata, channel)
     payload = json.dumps(
-        [FEATURE_VERSION, channel, signature],
+        [FEATURE_CODE_VERSION, channel, signature],
         ensure_ascii=False,
         separators=(",", ":"),
     ).encode("utf-8")
@@ -122,6 +132,7 @@ def feature_groups(channel: str = "joint") -> set[str]:
     _validate_channel(channel)
     return {
         group.group_id for group in GROUPS
+        if all(word in EXPRESSION_FEATURES for word in group.alternatives)
         if {feature_code(word, channel) for word in group.alternatives} == {0, 1}
     }
 
@@ -139,7 +150,10 @@ def independent_feature_catalog() -> dict[str, object]:
         "channels": {
             channel: {
                 "group_ids": sorted(group_ids),
-                "eligible": sorted(group_ids & feature_groups(channel)),
+                "eligible": sorted(group_ids if channel in LEXICAL_INDEX_CHANNELS
+                                   else group_ids & feature_groups(channel)),
+                "encoding": "lexical alternative index" if channel in LEXICAL_INDEX_CHANNELS
+                            else "pinned public feature bit",
             }
             for channel, group_ids in INDEPENDENT_CHANNEL_GROUPS.items()
         },
@@ -147,6 +161,8 @@ def independent_feature_catalog() -> dict[str, object]:
 
 
 for _channel, _group_ids in INDEPENDENT_CHANNEL_GROUPS.items():
+    if _channel in LEXICAL_INDEX_CHANNELS:
+        continue
     _invalid_groups = _group_ids - feature_groups(_channel)
     if _invalid_groups:
         raise ValueError(
@@ -157,6 +173,8 @@ if sum((len(groups) for groups in INDEPENDENT_CHANNEL_GROUPS.values()), 0) != le
     set().union(*INDEPENDENT_CHANNEL_GROUPS.values())
 ):
     raise ValueError("Independent feature carrier groups must not overlap.")
+if set().union(*INDEPENDENT_CHANNEL_GROUPS.values()) != {group.group_id for group in GROUPS}:
+    raise ValueError("Every registered group must have an independent-channel owner.")
 
 
 def feature_catalog(channel: str = "joint") -> dict[str, object]:
@@ -170,9 +188,13 @@ def feature_catalog(channel: str = "joint") -> dict[str, object]:
             {
                 "group_id": group.group_id,
                 "eligible": group.group_id in carriers,
+                "domain": group.domain,
+                "kind": group.kind,
+                "weight": group.weight,
                 "alternatives": [
                     {"text": word, "code": feature_code(word, channel),
                      **asdict(EXPRESSION_FEATURES[word])}
+                    if word in EXPRESSION_FEATURES else {"text": word, "code": None}
                     for word in group.alternatives
                 ],
             }
@@ -262,7 +284,7 @@ class IndependentFeatureWatermarker(Watermarker):
     and its own detection score.
     """
 
-    algorithm_version = "lexical-feature-independent-hmac-sm3-v1"
+    algorithm_version = "lexical-feature-independent-hmac-sm3-v2-window16"
 
     def __init__(self, key: bytes):
         super().__init__(key)
@@ -306,6 +328,8 @@ class IndependentFeatureWatermarker(Watermarker):
         expected = hmac.new(
             self._channel_keys[channel], payload, digestmod="sm3"
         ).digest()[0] & 1
+        if channel in LEXICAL_INDEX_CHANNELS:
+            return group.alternatives[expected]
         return next(
             word
             for word in group.alternatives
@@ -330,15 +354,21 @@ class IndependentFeatureWatermarker(Watermarker):
         seen: set[tuple[str, str]] = set()
         for sentence_match in SENTENCE_PATTERN.finditer(text):
             sentence = sentence_match.group()
-            context = canonicalize(sentence)
+            sentence_groups: set[str] = set()
             for match in EXPRESSION_PATTERN.finditer(sentence):
                 source = match.group()
                 group = WORD_TO_GROUP[source]
                 if self.channel_for_group(group.group_id) != channel:
                     continue
                 occurrences += 1
+                if not is_selected_carrier(sentence, match.start(), match.end()):
+                    continue
+                context = carrier_context(sentence, match.start(), match.end())
                 target = self._target_for(group, context)
                 evidence_id = (context, group.group_id)
+                if group.group_id in sentence_groups:
+                    continue
+                sentence_groups.add(group.group_id)
                 if evidence_id in seen:
                     continue
                 seen.add(evidence_id)

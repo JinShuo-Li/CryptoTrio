@@ -144,8 +144,9 @@ class IndependentFeatureWatermarkTests(unittest.TestCase):
         # Every sentence carries at least one expression owned by each
         # independent channel, while the changing prefix keeps anchors unique.
         return "\n".join(
-            f"第{i}项中，因此采用方案提高效率，此外简而言之，通常促进效果。"
-            for i in range(24)
+            f"第{i}项中，因此采用第{i}项方案提高第{i}项效率，此外第{i}项简而言之，通常第{i}项促进效果。"
+            f"模型在第{i}轮使用训练数据集进行评估。"
+            for i in range(32)
         )
 
     def test_ownership_is_disjoint_and_feature_eligible(self):
@@ -185,11 +186,11 @@ class IndependentFeatureWatermarkTests(unittest.TestCase):
                 self.assertEqual(channel_result.hit_rate, 1)
                 self.assertIn(channel, channel_result.lexicon_version)
 
-    def test_unowned_groups_are_left_unchanged(self):
-        original = "然而，这个结论需要进一步核对。"
-        result = self.marker.embed(original)
-        self.assertEqual(result.text, original)
-        self.assertEqual(result.applied_edits, 0)
+    def test_every_registered_group_has_exactly_one_owner(self):
+        for group in GROUPS:
+            self.assertIsNotNone(self.marker.channel_for_group(group.group_id))
+        for group_id in ("g02", "g05", "g20", "g21", "g23"):
+            self.assertEqual(self.marker.channel_for_group(group_id), "lexical")
 
     def test_wrong_master_key_is_not_supported(self):
         text = self.marker.embed(self._channel_rich_text()).text

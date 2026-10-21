@@ -55,7 +55,7 @@ detected = FeatureWatermarker(key).detect(embedded.text)
 
 ## Independent feature channels
 
-The `feature-channels` scheme gives the three basic features separate carrier
+The `feature-channels` scheme gives the three basic features, terminology, and lexical prose separate carrier
 groups.  A group has one owner, so a pinyin edit cannot overwrite a stroke or
 radical edit.  Each owner also receives a domain-separated HMAC-SM3 subkey.
 The current fixed ownership map is exposed by `independent_feature_catalog()`:
@@ -74,7 +74,7 @@ python3 -m app.services.watermark detect \
 ```
 
 The detection result contains an aggregate score and a score for each of the
-`pinyin`, `strokes`, and `radicals` channels.  This mode is the first step
+`pinyin`, `strokes`, `radicals`, `terminology`, and `lexical` channels. This mode is the first step
 toward orthogonal feature experiments; it does not make one two-word synonym
 pair carry multiple independent bits.  That requires larger, semantically
 validated candidate pools.
@@ -89,30 +89,46 @@ selection. The public feature hash still produces collisions for some new pairs;
 those pairs remain available to the lexical scheme but are excluded from the
 corresponding feature channel. The independent mode assigns 19 eligible groups
 to one owner channel each, with seven pinyin owners, seven stroke owners, and
-five radical owners.
+five radical owners. Version 4 adds 24 weighted domain noun owners in the
+`terminology` channel, for 43 independent carrier groups overall. Terminology
+uses the lexical alternative index rather than fabricated character-feature
+metadata. The original feature-code version stays pinned to preserve its
+ownership map. See [domain terminology](domain-lexicon.md) for vocabulary,
+sampling, and limitations.
+
+Version 5 assigns the five previously unowned original pairs to a `lexical`
+channel and adds 18 context-limited prose pairs to it. All 66 registered groups
+now have exactly one owner. The lexical channel uses alternative indices,
+preserving the original 48 expressions' pinned character metadata. Shared
+compound and grammatical guards apply to both embedding and detection. See
+[contextual prose carriers](prose-carriers.md). The changed lexicon and feature
+versions require re-embedding from the original text; use frozen code snapshots
+to detect an older experiment's watermarked text.
 
 ## Algorithm and limits
 
-1. Recognize the existing 24 expression pairs. Arbitrary Chinese characters
+1. Recognize the original 24 expression pairs with pinned feature data. Arbitrary Chinese characters
    are not interchangeable carriers.
 2. Obtain a public feature signature, serialize it with the feature version
    and channel, and take one bit of its SM3 digest.
 3. Skip a group when its alternatives have the same bit. Such groups count as
    occurrences but cannot encode both possible targets and supply no evidence.
 4. Derive the expected bit with HMAC-SM3 over the algorithm version, lexicon and
-   feature versions, channel, group ID, and canonical sentence.
+   feature versions, channel, group ID, and a canonicalized 16-character
+   context window around the carrier.
 5. Propose the expression with that public bit. Apply approved replacements
    only when they preserve the canonical sentence anchor.
 6. Blind detection reconstructs the target with the text, key, and matching
-   channel. Each canonical sentence/group contributes at most one evidence
-   item, even after repetition.
+   channel. Take the first selected occurrence per sentence/group, then
+   deduplicate group/local-context pairs across the document.
 
 The two schemes share review, edits, anchors, and deduplication. Neither
 absolute character positions nor sentence numbers enter the keyed message:
-removing complete sentences does not shift later evidence. Changing other
-words changes that sentence's anchor. A fixed key therefore does not make
-within-sentence edits robust. Arbitrary rewriting, translation, and
-simplified/traditional conversion are not solved here.
+removing complete sentences does not shift later evidence. Edits outside the
+local context window preserve a carrier's target, while edits inside or near
+the window can change it. Arbitrary rewriting, translation, and
+simplified/traditional conversion are not solved here. Code-like, quoted, URL,
+and identifier-adjacent occurrences are excluded by the shared carrier filter.
 
 With two alternatives per group, the feature bit is a relabeling of lexical
 choice on eligible pairs. Hashing also destroys feature distance. This is a
@@ -197,10 +213,9 @@ Every input, including abstentions, enters the denominator. Each condition
 reports detection or false-positive rate, abstention rate, and mean evidence.
 The fixtures include short texts and one input with no carriers.
 
-With the pinned data, default seed, and thresholds, clean lexical detection is
-64%, versus 32% for each feature channel. Corresponding abstention rates are
-36% and 68%: coverage is the immediate limitation. These are synthetic smoke
-results, not estimates for real Chinese text or human naturalness.
+Rerun the evaluator after configuration changes; old smoke percentages do not
+apply to the expanded lexicon and corrected local-context deduplication.
+Synthetic results do not estimate real Chinese text performance or naturalness.
 
 For research, provide independent unwatermarked UTF-8 JSONL documents:
 
