@@ -6,7 +6,10 @@ import sys
 import time
 
 import research_runtime
-from local_model import load_local_model, chat_template_options
+from local_model import (
+    chat_template_options, device_name, load_local_model, max_memory_allocated_mib,
+    memory_allocated_mib, reset_peak_memory, synchronize,
+)
 from model_storage import check_parameter_storage
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,8 +34,8 @@ def main():
     tokenizer, model, device = load_local_model(lock)
     load_seconds = time.perf_counter() - started
     print('Model loaded; validating three short replies.', flush=True)
-    if type(model.lm_head).__name__ != 'Linear4bit':
-        raise RuntimeError('Output head was not quantized as required by this memory profile')
+    if type(model.lm_head).__name__ not in {'Linear4bit', 'ChunkedLinear'}:
+        raise RuntimeError('Output head was neither quantized nor chunked for this memory profile')
     offloaded_parameters = check_parameter_storage(model)
     print(f'Offload storage verified: {len(offloaded_parameters)} backed meta parameter(s).', flush=True)
     key = bytes.fromhex(identity['watermark_key'])
@@ -46,14 +49,14 @@ def main():
                                                ('league', LeagueProcessor, LeagueDetector)]:
         set_seed(20261019)
         processor = processor_cls(key, inputs.input_ids.shape[1], enabled=name != 'plain')
-        torch.cuda.reset_peak_memory_stats()
-        torch.cuda.synchronize()
+        reset_peak_memory(device)
+        synchronize(device)
         started = time.perf_counter()
         with torch.inference_mode():
             result = model.generate(**inputs, do_sample=True, temperature=1., top_k=0, top_p=1.,
                                     max_new_tokens=64, use_cache=True, pad_token_id=tokenizer.pad_token_id,
                                     logits_processor=LogitsProcessorList([processor]))
-        torch.cuda.synchronize()
+        synchronize(device)
         seconds = time.perf_counter() - started
         ids = result[0, inputs.input_ids.shape[1]:].tolist()
         text = tokenizer.decode(ids, skip_special_tokens=True)
@@ -62,17 +65,17 @@ def main():
         row = {'mechanism': name, 'text': text, 'tokens': len(ids), 'seconds': seconds,
                'marked_steps': processor.marked_steps,
                'detection': detector_cls(key).score(tokenizer.encode(text, add_special_tokens=False), tokenizer.all_special_ids),
-               'allocated_mib': torch.cuda.memory_allocated() / 1024**2,
-               'peak_allocated_mib': torch.cuda.max_memory_allocated() / 1024**2}
+               'allocated_mib': memory_allocated_mib(device),
+               'peak_allocated_mib': max_memory_allocated_mib(device)}
         rows.append(row)
         print(json.dumps(row, ensure_ascii=False), flush=True)
     report = {'model': lock, 'load_seconds': load_seconds, 'training': False,
               'loader_sm3': hashlib.new('sm3', (ROOT / 'scripts/local_model.py').read_bytes()).hexdigest(),
               'torch': torch.__version__, 'transformers': transformers.__version__,
-              'bitsandbytes': bitsandbytes.__version__, 'device_map': model.hf_device_map,
+              'bitsandbytes': bitsandbytes.__version__, 'device_map': getattr(model, 'hf_device_map', None),
               'offloaded_parameters': offloaded_parameters,
               'lm_head_type': type(model.lm_head).__name__,
-              'gpu': torch.cuda.get_device_name(0), 'samples': rows,
+              'gpu': device_name(device), 'device': device, 'samples': rows,
               'calibrated': False, 'purpose': 'loading and integration check, not quality evaluation'}
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open('x', encoding='utf-8') as stream:

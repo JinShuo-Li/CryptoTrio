@@ -38,9 +38,19 @@ The recorded machine uses a CUDA-capable PyTorch installation and a
 `.venv-qwen35` environment. Teammates must install a PyTorch build compatible
 with their GPU/driver before installing the remaining pinned requirements;
 the package version alone does not identify its CUDA build. The 9B loader
-requires CUDA for NF4 and rejects a full-size CPU fallback. Its explicit device
-map was validated on an 8 GB RTX 5060 Laptop GPU with about 32 GB system RAM.
-It is a tested configuration, not a universal hardware guarantee.
+requires a CUDA or Intel XPU device for NF4 and rejects a full-size CPU
+fallback. Its explicit device map was validated on an 8 GB RTX 5060 Laptop GPU
+with about 32 GB system RAM. It is a tested configuration, not a universal
+hardware guarantee.
+
+### Intel XPU
+
+`local_model.py` also accepts an Intel XPU (`torch.xpu`) and keeps NF4 double
+quantization with BF16 compute. The decoder runs on `xpu:0`; the vocabulary
+embedding and output head are split into bounded chunks because WSL rejects a
+single allocation above roughly 1 GiB. See [setup-xpu.md](setup-xpu.md) for the
+tested environment, the pinned `torch==2.14.0+xpu` wheel, model download,
+validation gate and the Linux batch runner. The CUDA path is unchanged.
 
 A typical existing-CUDA-Python setup is:
 

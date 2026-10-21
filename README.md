@@ -11,11 +11,21 @@ fixed 80:20 hybrid HMAC-SM3 watermarking, independent detectors, SM2/SM3 content
 proofs and SM4-protected prompts. It complements the existing lexical/import
 path. Start with [the team integration guide](docs/research/team-handoff.md),
 [interfaces](docs/research/interfaces.md), [data and results](docs/research/data.md),
-and [setup](docs/research/setup.md). The hybrid is the selected research design;
+and [setup](docs/research/setup.md). Intel XPU hosts can use the
+[XPU setup guide](docs/research/setup-xpu.md). The hybrid is the selected research design;
 an accuracy advantage has not been established. The completed 140-output
 [confirmation](docs/research/confirmation-results-20261020.md) observed hybrid
 original detection of 20/20 and plain false positives of 0/20, with numerical
 evidence and a model-free recount command.
+
+## Dual-layer fusion
+
+`backend/app/services/fusion/` composes the two routes: hybrid generation-time
+sampling plus the lexical feature channels, independent per-layer detection, a
+fixed evidence policy, and a signed SM2/SM3 passport that covers both layers.
+Imported text gets the lexical layer; locally generated text can carry both.
+This is an integration and evidence-strength step, not a measured accuracy gain.
+See [docs/fusion.md](docs/fusion.md) for the policy, CLI, demo and limits.
 
 ---
 

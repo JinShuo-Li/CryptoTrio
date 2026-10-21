@@ -15,5 +15,8 @@ gm = ["cryptography==46.0.7"]
 [project.scripts]
 aigc-watermark = "app.services.watermark.cli:main"
 
+[project.optional-dependencies]
+gm = ["cryptography==46.0.7"]
+
 [tool.setuptools.packages.find]
 include = ["app*"]

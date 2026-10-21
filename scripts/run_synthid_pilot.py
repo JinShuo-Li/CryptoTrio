@@ -20,6 +20,7 @@ import torch
 import transformers
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
+from local_model import device_name, resolve_device, synchronize
 from app.services.synthid.core import MeanDetector, PROFILE, key_id, load_or_create_key, watermark_config
 
 
@@ -63,7 +64,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--key-file", type=Path, default=ROOT / "private/synthid-key.json")
     parser.add_argument("--wrong-key-file", type=Path, default=ROOT / "private/synthid-wrong-key.json")
-    parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
+    parser.add_argument("--device", choices=("auto", "cuda", "xpu", "cpu"), default="auto")
     parser.add_argument("--max-new-tokens", type=int, default=256)
     parser.add_argument("--limit", type=int, default=8)
     parser.add_argument("--seed", type=int, default=20261015)
@@ -75,11 +76,13 @@ def main():
         parser.error("Prompts must be nonempty with unique IDs")
     if any(p.get("split") != "development" for p in prompts):
         parser.error("This runner is for development data only")
-    device = "cuda" if args.device == "auto" and torch.cuda.is_available() else args.device
+    device = args.device
     if device == "auto":
-        device = "cpu"
+        device = resolve_device()
     if device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA requested but unavailable")
+    if device == "xpu" and not (hasattr(torch, "xpu") and torch.xpu.is_available()):
+        parser.error("Intel XPU requested but unavailable")
     config = load_or_create_key(args.key_file)
     wrong_config = load_or_create_key(args.wrong_key_file)
     if key_id(config) == key_id(wrong_config):
@@ -87,7 +90,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     # Keep the experiment offline; preparation downloads a fixed snapshot separately.
     tokenizer = AutoTokenizer.from_pretrained(args.model, local_files_only=True, trust_remote_code=False)
-    dtype = torch.bfloat16 if device == "cuda" else torch.float32
+    dtype = torch.bfloat16 if device in {"cuda", "xpu"} else torch.float32
     model = AutoModelForCausalLM.from_pretrained(
         args.model, local_files_only=True, trust_remote_code=False,
         dtype=dtype, attn_implementation="sdpa"
@@ -113,7 +116,7 @@ def main():
         "python": sys.version, "platform": platform.platform(),
         "torch": torch.__version__, "transformers": transformers.__version__,
         "cuda": torch.version.cuda, "device": device,
-        "gpu": torch.cuda.get_device_name(0) if device == "cuda" else None,
+        "gpu": device_name(device),
         "dtype": str(dtype), "settings": settings, "seed": args.seed,
         "prompt_count": len(prompts), "source_sm3": {p.name: digest(p) for p in source_paths},
         "git_head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
@@ -139,15 +142,13 @@ def main():
             for mode in modes:
                 try:
                     set_seed(args.seed + index)
-                    if device == "cuda":
-                        torch.cuda.synchronize()
+                    synchronize(device)
                     started = time.perf_counter()
                     with torch.inference_mode():
                         output = model.generate(
                             **inputs, **settings,
                             watermarking_config=watermark_config(config) if mode == "watermarked" else None)
-                    if device == "cuda":
-                        torch.cuda.synchronize()
+                    synchronize(device)
                     elapsed = time.perf_counter() - started
                     ids = output[0, inputs.input_ids.shape[1]:].tolist()
                     text = tokenizer.decode(ids, skip_special_tokens=True, clean_up_tokenization_spaces=False)
