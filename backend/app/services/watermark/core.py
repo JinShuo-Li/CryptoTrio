@@ -3,15 +3,10 @@
 from dataclasses import dataclass, field
 
 from app.core.crypto import ALGORITHM_VERSION, preferred_index, validate_key
+from . import lexicon as default_lexicon
 from .lexicon import (
-    EXPRESSION_PATTERN,
     ExpressionGroup,
     LEXICON_VERSION,
-    SENTENCE_PATTERN,
-    WORD_TO_GROUP,
-    carrier_context,
-    canonicalize,
-    is_selected_carrier,
 )
 from .reviewer import MechanicalReviewer, Proposal, ReviewError, Reviewer
 from .statistics import DetectionConfidence, detection_confidence
@@ -65,13 +60,16 @@ class Watermarker:
     algorithm_version = ALGORITHM_VERSION
     lexicon_version = LEXICON_VERSION
 
-    def __init__(self, key: bytes):
+    def __init__(self, key: bytes, *, lexicon=None):
         validate_key(key)
         self._key = key
+        self._lexicon = default_lexicon if lexicon is None else lexicon
+        if lexicon is not None:
+            self.lexicon_version = lexicon.LEXICON_VERSION
 
     def _target_for(self, group: ExpressionGroup, context: str) -> str | None:
         return group.alternatives[
-            preferred_index(self._key, group.group_id, context, LEXICON_VERSION)
+            preferred_index(self._key, group.group_id, context, self.lexicon_version)
         ]
 
     @staticmethod
@@ -88,17 +86,17 @@ class Watermarker:
         errors: list[dict[str, object]] = []
         occurrences = 0
         proposed = 0
-        for sentence_index, sentence_match in enumerate(SENTENCE_PATTERN.finditer(text)):
+        for sentence_index, sentence_match in enumerate(self._lexicon.SENTENCE_PATTERN.finditer(text)):
             sentence = sentence_match.group()
-            sentence_anchor = canonicalize(sentence)
+            sentence_anchor = self._lexicon.canonicalize(sentence)
             proposals: list[Proposal] = []
-            for slot_index, match in enumerate(EXPRESSION_PATTERN.finditer(sentence)):
+            for slot_index, match in enumerate(self._lexicon.EXPRESSION_PATTERN.finditer(sentence)):
                 occurrences += 1
-                if not is_selected_carrier(sentence, match.start(), match.end()):
+                if not self._lexicon.is_selected_carrier(sentence, match.start(), match.end()):
                     continue
                 source = match.group()
-                group = WORD_TO_GROUP[source]
-                context = carrier_context(sentence, match.start(), match.end())
+                group = self._lexicon.WORD_TO_GROUP[source]
+                context = self._lexicon.carrier_context(sentence, match.start(), match.end())
                 target = self._target_for(group, context)
                 if target is not None and source != target:
                     proposals.append(
@@ -148,7 +146,7 @@ class Watermarker:
                     for item in sentence_edits
                 ],
             )
-            if canonicalize(edited_sentence) != sentence_anchor:
+            if self._lexicon.canonicalize(edited_sentence) != sentence_anchor:
                 errors.append({"sentence_index": sentence_index, "reason": "Canonical anchor changed; edits skipped."})
                 continue
             edits.extend(sentence_edits)
@@ -186,16 +184,16 @@ class Watermarker:
         hits = 0
         occurrences = 0
         seen: set[tuple[str, str]] = set()
-        for sentence_match in SENTENCE_PATTERN.finditer(text):
+        for sentence_match in self._lexicon.SENTENCE_PATTERN.finditer(text):
             sentence = sentence_match.group()
             sentence_groups: set[str] = set()
-            for match in EXPRESSION_PATTERN.finditer(sentence):
+            for match in self._lexicon.EXPRESSION_PATTERN.finditer(sentence):
                 occurrences += 1
-                if not is_selected_carrier(sentence, match.start(), match.end()):
+                if not self._lexicon.is_selected_carrier(sentence, match.start(), match.end()):
                     continue
                 source = match.group()
-                group = WORD_TO_GROUP[source]
-                context = carrier_context(sentence, match.start(), match.end())
+                group = self._lexicon.WORD_TO_GROUP[source]
+                context = self._lexicon.carrier_context(sentence, match.start(), match.end())
                 target = self._target_for(group, context)
                 if target is None:
                     continue

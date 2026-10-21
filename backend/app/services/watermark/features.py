@@ -272,10 +272,10 @@ class IndependentFeatureWatermarker(Watermarker):
 
     algorithm_version = "lexical-feature-independent-hmac-sm3-v2-window16"
 
-    def __init__(self, key: bytes):
-        super().__init__(key)
+    def __init__(self, key: bytes, *, lexicon=None):
+        super().__init__(key, lexicon=lexicon)
         self.lexicon_version = (
-            f"{LEXICON_VERSION}:{FEATURE_VERSION}:{INDEPENDENT_FEATURE_VERSION}"
+            f"{self._lexicon.LEXICON_VERSION}:{FEATURE_VERSION}:{INDEPENDENT_FEATURE_VERSION}"
         )
         self._channel_keys = {
             channel: hmac.new(
@@ -294,8 +294,14 @@ class IndependentFeatureWatermarker(Watermarker):
                 return channel
         return None
 
+    def _owner_for_group(self, group_id: str) -> str | None:
+        owner = self.channel_for_group(group_id)
+        if owner is None and group_id in getattr(self._lexicon, "extra_group_ids", ()):
+            return "lexical"
+        return owner
+
     def _target_for(self, group: ExpressionGroup, context: str) -> str | None:
-        channel = self.channel_for_group(group.group_id)
+        channel = self._owner_for_group(group.group_id)
         if channel is None:
             return None
         # The public feature code describes the candidate.  The channel
@@ -326,7 +332,7 @@ class IndependentFeatureWatermarker(Watermarker):
         """Count applied edits by owner channel for reporting and experiments."""
         counts = {channel: 0 for channel in INDEPENDENT_FEATURE_CHANNELS}
         for edit in result.edits:
-            channel = self.channel_for_group(edit.group_id)
+            channel = self._owner_for_group(edit.group_id)
             if channel is not None:
                 counts[channel] += 1
         return counts
@@ -338,18 +344,18 @@ class IndependentFeatureWatermarker(Watermarker):
         hits = 0
         occurrences = 0
         seen: set[tuple[str, str]] = set()
-        for sentence_match in SENTENCE_PATTERN.finditer(text):
+        for sentence_match in self._lexicon.SENTENCE_PATTERN.finditer(text):
             sentence = sentence_match.group()
             sentence_groups: set[str] = set()
-            for match in EXPRESSION_PATTERN.finditer(sentence):
+            for match in self._lexicon.EXPRESSION_PATTERN.finditer(sentence):
                 source = match.group()
-                group = WORD_TO_GROUP[source]
-                if self.channel_for_group(group.group_id) != channel:
+                group = self._lexicon.WORD_TO_GROUP[source]
+                if self._owner_for_group(group.group_id) != channel:
                     continue
                 occurrences += 1
-                if not is_selected_carrier(sentence, match.start(), match.end()):
+                if not self._lexicon.is_selected_carrier(sentence, match.start(), match.end()):
                     continue
-                context = carrier_context(sentence, match.start(), match.end())
+                context = self._lexicon.carrier_context(sentence, match.start(), match.end())
                 target = self._target_for(group, context)
                 evidence_id = (context, group.group_id)
                 if group.group_id in sentence_groups:

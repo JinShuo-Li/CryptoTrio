@@ -99,14 +99,22 @@ def _add_scheme_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--feature-channel", choices=ALL_FEATURE_CHANNELS, default="joint",
                         help="Feature signature used by --scheme features.")
+    parser.add_argument("--lexicon-file", type=Path,
+                        help="Explicit experimental lexicon JSON; lexical or feature-channels only.")
 
 
 def _build_marker(args: argparse.Namespace, key: bytes) -> Watermarker:
+    catalog = None
+    if args.lexicon_file:
+        if args.scheme == "features":
+            raise ValueError("Experimental lexicons support lexical and feature-channels only")
+        from .catalog import load_experimental_lexicon
+        catalog = load_experimental_lexicon(args.lexicon_file)
     if args.scheme == "feature-channels":
-        return IndependentFeatureWatermarker(key)
+        return IndependentFeatureWatermarker(key, lexicon=catalog)
     if args.scheme == "features":
         return FeatureWatermarker(key, args.feature_channel)
-    return Watermarker(key)
+    return Watermarker(key, lexicon=catalog)
 
 
 def _build_parser() -> argparse.ArgumentParser:

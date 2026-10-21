@@ -53,11 +53,13 @@ EXPRESSION_PATTERN = re.compile(
 SENTENCE_PATTERN = re.compile(r"[^。！？!?；;\r\n]+")
 
 
-def canonicalize(sentence: str) -> str:
+def canonicalize(sentence: str, *, catalog=None) -> str:
+    pattern = EXPRESSION_PATTERN if catalog is None else catalog.EXPRESSION_PATTERN
+    words = WORD_TO_GROUP if catalog is None else catalog.WORD_TO_GROUP
     normalized = unicodedata.normalize("NFKC", sentence)
     normalized = "".join(character for character in normalized if not character.isspace())
-    return EXPRESSION_PATTERN.sub(
-        lambda match: "<" + WORD_TO_GROUP[match.group()].group_id + ">", normalized
+    return pattern.sub(
+        lambda match: "<" + words[match.group()].group_id + ">", normalized
     )
 
 
@@ -66,6 +68,7 @@ def carrier_context(
     start: int,
     end: int,
     window: int = ANCHOR_WINDOW,
+    *, catalog=None,
 ) -> str:
     """Canonicalize a bounded context around one candidate expression.
 
@@ -77,9 +80,10 @@ def carrier_context(
         raise ValueError("carrier span must be inside the sentence")
     if type(window) is not int or window < 1:
         raise ValueError("carrier context window must be a positive integer")
-    canonical = canonicalize(sentence)
-    canonical_start = len(canonicalize(sentence[:start]))
-    group = WORD_TO_GROUP.get(sentence[start:end])
+    words = WORD_TO_GROUP if catalog is None else catalog.WORD_TO_GROUP
+    canonical = canonicalize(sentence, catalog=catalog)
+    canonical_start = len(canonicalize(sentence[:start], catalog=catalog))
+    group = words.get(sentence[start:end])
     if group is None:
         raise ValueError("carrier span must contain one known expression")
     marker = "<" + group.group_id + ">"
@@ -88,7 +92,7 @@ def carrier_context(
     return canonical[left:right]
 
 
-def is_safe_carrier(sentence: str, start: int, end: int) -> bool:
+def is_safe_carrier(sentence: str, start: int, end: int, *, catalog=None) -> bool:
     """Reject carrier occurrences in code-like or identifier-like contexts."""
     if not 0 <= start < end <= len(sentence):
         raise ValueError("carrier span must be inside the sentence")
@@ -107,22 +111,24 @@ def is_safe_carrier(sentence: str, start: int, end: int) -> bool:
                 return False
         elif sentence[:start].count(opening) > sentence[:start].count(closing):
             return False
-    group = WORD_TO_GROUP.get(sentence[start:end])
+    words = WORD_TO_GROUP if catalog is None else catalog.WORD_TO_GROUP
+    pattern = EXPRESSION_PATTERN if catalog is None else catalog.EXPRESSION_PATTERN
+    group = words.get(sentence[start:end])
     if group is not None:
-        normalized = canonicalize(sentence)
-        normalized_start = len(canonicalize(sentence[:start]))
+        normalized = canonicalize(sentence, catalog=catalog)
+        normalized_start = len(canonicalize(sentence[:start], catalog=catalog))
         if not allows_prose_carrier(group.group_id, normalized, normalized_start,
                                    normalized_start + len("<" + group.group_id + ">")):
             return False
     if group is not None and group.kind == "noun":
         # Evaluate cues on canonical text so choosing another variant cannot
         # create or remove its own eligibility cue.
-        context = canonicalize(sentence)
+        context = canonicalize(sentence, catalog=catalog)
         if not any(cue in context for cue in group.context_cues):
             return False
         occurrences = [
-            match for match in EXPRESSION_PATTERN.finditer(sentence)
-            if WORD_TO_GROUP[match.group()].group_id == group.group_id
+            match for match in pattern.finditer(sentence)
+            if words[match.group()].group_id == group.group_id
         ]
         # Repeated nouns can express contrasts or become a mixed-variant pair
         # after embedding. Skip the group regardless of its current variants.
@@ -133,21 +139,23 @@ def is_safe_carrier(sentence: str, start: int, end: int) -> bool:
     return True
 
 
-def is_selected_carrier(sentence: str, start: int, end: int) -> bool:
+def is_selected_carrier(sentence: str, start: int, end: int, *, catalog=None) -> bool:
     """Apply a public, variant-invariant sampling gate after safety filtering.
 
     A weight of 0.9 admits roughly 90% of diverse contexts. The gate depends
     on no secret or actual bit value, so coverage and generation can reproduce
     selection without knowing the watermark key.
     """
-    if not is_safe_carrier(sentence, start, end):
+    if not is_safe_carrier(sentence, start, end, catalog=catalog):
         return False
-    group = WORD_TO_GROUP[sentence[start:end]]
+    words = WORD_TO_GROUP if catalog is None else catalog.WORD_TO_GROUP
+    version = LEXICON_VERSION if catalog is None else catalog.LEXICON_VERSION
+    group = words[sentence[start:end]]
     if group.weight == 1:
         return True
     payload = json.dumps(
-        [CARRIER_POLICY_VERSION, LEXICON_VERSION, group.group_id,
-         carrier_context(sentence, start, end)],
+        [CARRIER_POLICY_VERSION, version, group.group_id,
+         carrier_context(sentence, start, end, catalog=catalog)],
         ensure_ascii=False, separators=(",", ":"),
     ).encode("utf-8")
     draw = int.from_bytes(hashlib.new("sm3", payload).digest()[:8], "big") / 2 ** 64

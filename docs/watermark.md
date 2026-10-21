@@ -64,6 +64,7 @@ summary with the verdict, evidence strength, hit rate, Z score and p-value:
 ```bash
 PYTHONPATH=backend python3 -m app.services.watermark detect \
   --scheme feature-channels \
+  --lexicon-file outputs/cilin-broad-v1/broad.lexicon.json \
   --key-file .watermark.key --input outputs/fluency-marked.txt --format text
 ```
 

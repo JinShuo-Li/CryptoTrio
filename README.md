@@ -151,6 +151,9 @@ For a local synonym-dictionary expansion workflow, see
 [Cilin cleaning and contextual candidate discovery](docs/cilin-discovery.md).
 It separates conflicting entries and proposes review-only phrase and function-expression
 candidates without changing the runtime watermark lexicon.
+The [experimental expansion](docs/cilin-expansion.md) adds an explicit
+`--lexicon-file` option for audited phrase/construction trials while preserving
+the default catalog.
 The `analyze` command exposes deterministic text statistics for calibration,
 and `embed --audit-output [file]` writes an HMAC-SM3 integrity record with text
 digests and model metadata. Passing `--audit-sm2-private-key` additionally
