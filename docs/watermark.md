@@ -148,6 +148,61 @@ saved plain/reviewed detection pairs; `detect_with_reference(marker, text,
 profile, watermark_prior=0.5)` performs blind extraction and key/version
 checks before scoring. Training callers must exclude all test counterparts.
 
+### Fresh fiction generalization pilot
+
+`scripts/cilin_generalization.py` tests a fresh narrative genre using three
+independently generated stories about an umbrella repairer and a courier.
+The same theme is used at short, medium and long lengths. The 12-pair
+reference profile, 18,521-group catalog, public trial-0 key, review policy,
+50% class prior and evidence floor are frozen before generation. Test
+articles are never added to the reference fit. No lexicon hints or evidence
+quotas enter the writing prompt, and there is no resampling for length or
+detection results.
+
+From the repository root:
+
+```bash
+PYTHONPATH=backend python3 scripts/cilin_generalization.py plan \
+  --output-dir outputs/cilin-generalization-fiction-v1
+PYTHONPATH=backend python3 scripts/cilin_generalization.py generate \
+  --output-dir outputs/cilin-generalization-fiction-v1
+PYTHONPATH=backend python3 scripts/cilin_generalization.py review \
+  --output-dir outputs/cilin-generalization-fiction-v1
+PYTHONPATH=backend python3 scripts/cilin_generalization.py report \
+  --output-dir outputs/cilin-generalization-fiction-v1
+```
+
+`generate` and `review` make paid DeepSeek requests using the root `.env`;
+`plan` and `report` are offline. Generation saves each response immediately.
+Review uses one candidate per request, persists successful judgments, and
+reuses completed article records. The frozen plan checks input and code
+digests on later stages. The report independently re-extracts blind counts
+and checks every review span and constructed replacement sentence.
+
+| Band | Actual characters | Evidence | Applied edits | Original hit rate | Reviewed hit rate | Reference decision |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Short | 570 | 64 | 19 | 48.44% | 78.12% | Supported |
+| Medium | 1,142 | 119 | 38 | 46.22% | 78.15% | Supported |
+| Long | 2,497 | 265 | 77 | 48.68% | 77.74% | Supported |
+
+All three original controls were negative. At 1%, 10% and 50% class priors,
+all three reviewed texts remained positive under the frozen reference.
+The legacy 80% rule would reject all three reviewed texts. There were 233
+valid review decisions, 95 rejections, 134 applied edits, one sentence batch
+skipped for a changed canonical anchor, and no request/schema errors.
+The long article missed its requested 2,500-character lower bound by three
+characters and was retained unchanged.
+
+The generated `outputs/cilin-generalization-fiction-v1/泛化实验报告.md`
+contains both full texts, actual edits, judgments and a summary table;
+`逐篇数据.csv` and `trial_records.jsonl` preserve detailed numeric results.
+This is one sample per length, one generator and one key. It tests a new
+topic and narrative genre with a fixed reference, but cannot establish
+general population performance or a causal effect of length. Accepted
+edits still include meaning changes such as `塑料` to `酚醛塑料`; review
+approval is not a semantic-quality label, and detection success does not
+validate readability or meaning preservation.
+
 ### Confidence and evidence strength
 
 Every lexical, feature and independent-channel detection now includes a
