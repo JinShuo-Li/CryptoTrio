@@ -7,7 +7,8 @@ from .audit import (
 )
 from .features import FeatureWatermarker, IndependentFeatureWatermarker
 from .text_features import TextFeatureVector, extract_text_features
-from .reviewer import LocalModelReviewer, MechanicalReviewer
+from .reviewer import FluencyModelReviewer, LocalModelReviewer, MechanicalReviewer
+from .reference import ReferenceProfile, detect_with_reference, fit_reference, load_reference
 
 __all__ = [
     "DetectionResult",
@@ -20,7 +21,12 @@ __all__ = [
     "FeatureWatermarker",
     "IndependentFeatureWatermarker",
     "LocalModelReviewer",
+    "FluencyModelReviewer",
     "MechanicalReviewer",
+    "ReferenceProfile",
+    "detect_with_reference",
+    "fit_reference",
+    "load_reference",
     "Watermarker",
     "TextFeatureVector",
     "extract_text_features",

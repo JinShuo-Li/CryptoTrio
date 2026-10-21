@@ -29,9 +29,11 @@ from .features import (
 )
 from .coverage import coverage_report, load_samples
 from app.core.crypto import generate_key
-from .reviewer import LocalModelReviewer, MechanicalReviewer, Reviewer
+from .reviewer import FluencyModelReviewer, LocalModelReviewer, MechanicalReviewer, Reviewer
 from .text_features import extract_text_features
 from .lexicon import DOMAINS, lexicon_catalog
+from .statistics import format_detection
+from .reference import detect_with_reference, format_reference, load_reference
 
 
 def _json_print(value: object) -> None:
@@ -52,15 +54,20 @@ def _read_key(filename: str) -> bytes:
 
 
 def _build_reviewer(args: argparse.Namespace) -> Reviewer:
+    if args.review_cache and args.reviewer != "model-fluency":
+        raise ValueError("--review-cache requires --reviewer model-fluency")
     if args.reviewer == "mechanical":
         return MechanicalReviewer()
     if not args.model:
-        raise ValueError("--model is required when --reviewer local-model is selected.")
-    return LocalModelReviewer(
+        raise ValueError("--model is required for model review.")
+    reviewer_class = FluencyModelReviewer if args.reviewer == "model-fluency" else LocalModelReviewer
+    options = {"cache_path": args.review_cache} if args.reviewer == "model-fluency" else {}
+    return reviewer_class(
         model=args.model,
         base_url=args.base_url,
         api_key=os.environ.get("WATERMARK_MODEL_API_KEY"),
         timeout=args.timeout,
+        **options,
     )
 
 
@@ -71,7 +78,9 @@ def _add_text_args(parser: argparse.ArgumentParser) -> None:
 
 
 def _add_review_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--reviewer", choices=("mechanical", "local-model"), default="mechanical")
+    parser.add_argument("--reviewer", choices=("mechanical", "local-model", "model-fluency"), default="mechanical")
+    parser.add_argument("--review-cache", type=Path,
+                        help="Append/reuse fluency judgments in a JSONL file; stores sentence text.")
     parser.add_argument("--model", help="Name exposed by the local model server.")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
     parser.add_argument("--timeout", type=float, default=30)
@@ -98,14 +107,22 @@ def _add_scheme_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--feature-channel", choices=ALL_FEATURE_CHANNELS, default="joint",
                         help="Feature signature used by --scheme features.")
+    parser.add_argument("--lexicon-file", type=Path,
+                        help="Explicit experimental lexicon JSON; lexical or feature-channels only.")
 
 
 def _build_marker(args: argparse.Namespace, key: bytes) -> Watermarker:
+    catalog = None
+    if args.lexicon_file:
+        if args.scheme == "features":
+            raise ValueError("Experimental lexicons support lexical and feature-channels only")
+        from .catalog import load_experimental_lexicon
+        catalog = load_experimental_lexicon(args.lexicon_file)
     if args.scheme == "feature-channels":
-        return IndependentFeatureWatermarker(key)
+        return IndependentFeatureWatermarker(key, lexicon=catalog)
     if args.scheme == "features":
         return FeatureWatermarker(key, args.feature_channel)
-    return Watermarker(key)
+    return Watermarker(key, lexicon=catalog)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -131,8 +148,15 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_text_args(detect_parser)
     _add_scheme_args(detect_parser)
     detect_parser.add_argument("--key-file", default=".watermark.key")
-    detect_parser.add_argument("--threshold", type=float, default=0.8)
+    detect_parser.add_argument("--threshold", type=float,
+                               help="Legacy hit-rate cutoff (default 0.8); incompatible with references.")
+    detect_parser.add_argument("--reference-file", type=Path,
+                               help="Fit-derived ordinary/watermarked reference JSON; replaces hit-rate cutoff.")
+    detect_parser.add_argument("--watermark-prior", type=float,
+                               help="Prior probability in reference mode (default 0.5).")
     detect_parser.add_argument("--min-evidence", type=int, default=20)
+    detect_parser.add_argument("--format", choices=("json", "text"), default="json",
+                               help="JSON result or a readable Chinese score summary.")
 
     demo_parser = subparsers.add_parser("demo", help="Run an offline pipeline without network calls.")
     _add_scheme_args(demo_parser)
@@ -237,8 +261,19 @@ def main(argv: list[str] | None = None) -> int:
             key = _read_key(args.key_file)
             marker = _build_marker(args, key)
             input_text = _read_text(args)
-            result = marker.embed(input_text, _build_reviewer(args))
+            reviewer = _build_reviewer(args)
+            if args.review_cache and args.output and args.review_cache.resolve() == Path(args.output).resolve():
+                raise ValueError("Review cache and text output must use different paths")
+            result = marker.embed(input_text, reviewer)
             report = asdict(result)
+            if isinstance(reviewer, FluencyModelReviewer):
+                report["review_summary"] = {
+                    "policy": reviewer.name, "decisions": len(reviewer.decisions),
+                    "accepted": sum(row["acceptable"] for row in reviewer.decisions),
+                    "rejected": sum(not row["acceptable"] for row in reviewer.decisions),
+                    "cache_hits": sum(row["cache_hit"] for row in reviewer.decisions),
+                    "cache_file": str(args.review_cache) if args.review_cache else None,
+                }
             if isinstance(marker, IndependentFeatureWatermarker):
                 report["channel_edits"] = marker.channel_edit_counts(result)
             detection = marker.detect(result.text)
@@ -261,7 +296,25 @@ def main(argv: list[str] | None = None) -> int:
             _json_print(report)
         elif args.command == "detect":
             marker = _build_marker(args, _read_key(args.key_file))
-            _json_print(asdict(marker.detect(_read_text(args), args.threshold, args.min_evidence)))
+            if args.reference_file:
+                if args.threshold is not None:
+                    raise ValueError("--threshold cannot be combined with --reference-file")
+                report = detect_with_reference(marker, _read_text(args), load_reference(args.reference_file),
+                    watermark_prior=args.watermark_prior if args.watermark_prior is not None else 0.5,
+                    min_evidence=args.min_evidence)
+                if args.format == "text":
+                    print(format_reference(report))
+                else:
+                    _json_print(report)
+            else:
+                if args.watermark_prior is not None:
+                    raise ValueError("--watermark-prior requires --reference-file")
+                detection = marker.detect(_read_text(args),
+                    args.threshold if args.threshold is not None else 0.8, args.min_evidence)
+                if args.format == "text":
+                    print(format_detection(detection))
+                else:
+                    _json_print(asdict(detection))
         elif args.command == "feature-catalog":
             catalog = (
                 independent_feature_catalog()

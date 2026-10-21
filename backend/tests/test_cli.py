@@ -33,6 +33,61 @@ class CliTests(unittest.TestCase):
             code = main(arguments)
         return code, output.getvalue(), errors.getvalue()
 
+    def test_fluency_cli_reviews_single_positions_and_reuses_persisted_decisions(self):
+        requests = []
+
+        def response(request, timeout):
+            data = json.loads(json.loads(request.data)["messages"][1]["content"])
+            requests.append(data)
+            self.assertEqual(len(data["proposals"]), 1)
+            item = data["proposals"][0]
+            self.assertEqual(data["sentence"][item["start"]:item["end"]], item["source"])
+            return FakeChatResponse(json.dumps({"decisions": [
+                {"candidate_id": item["candidate_id"], "acceptable": True}]}))
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            key, cache = root / "key", root / "review-cache.jsonl"
+            key.write_bytes(bytes(range(32)))
+            arguments = ["embed", "--text", _demo_text(), "--key-file", str(key),
+                "--reviewer", "model-fluency", "--model", "test-model", "--review-cache", str(cache)]
+            with patch("app.services.watermark.reviewer.urllib.request.urlopen", side_effect=response):
+                first_code, first, errors = self.run_cli(arguments)
+                self.assertEqual(first_code, 0, errors)
+                count = len(requests)
+                second_code, second, errors = self.run_cli(arguments)
+                self.assertEqual(second_code, 0, errors)
+            first, second = json.loads(first), json.loads(second)
+            self.assertGreater(count, 0)
+            self.assertEqual(len(requests), count)
+            self.assertEqual(first["text"], second["text"])
+            self.assertEqual(first["reviewer"], "model-fluency-v1")
+            self.assertEqual(second["review_summary"]["cache_hits"], count)
+
+    def test_review_cache_cannot_be_enabled_for_mechanical_embedding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            key = Path(directory) / "key"
+            key.write_bytes(bytes(range(32)))
+            code, _, errors = self.run_cli(["embed", "--text", "提高效率。", "--key-file", str(key),
+                "--review-cache", str(Path(directory) / "cache.jsonl")])
+            self.assertEqual(code, 1)
+            self.assertIn("model-fluency", errors)
+
+    def test_detect_outputs_confidence_in_json_and_readable_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            key = Path(directory) / "key"
+            key.write_bytes(bytes(range(32)))
+            arguments = ["detect", "--text", "天气晴朗。", "--key-file", str(key)]
+            code, output, errors = self.run_cli(arguments)
+            self.assertEqual(code, 0, errors)
+            score = json.loads(output)["confidence"]
+            self.assertEqual(score["level"], "insufficient_evidence")
+            self.assertIsNone(score["z_score"])
+            code, output, errors = self.run_cli(arguments + ["--format", "text"])
+            self.assertEqual(code, 0, errors)
+            self.assertIn("水印证据强度：证据不足", output)
+            self.assertIn("不表示文本来自 AI", output)
+
     def test_key_embed_and_detect_files(self):
         with tempfile.TemporaryDirectory() as directory:
             key = Path(directory) / "secret.key"

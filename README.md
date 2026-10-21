@@ -147,11 +147,36 @@ then `python3 scripts/cryptography_corpus.py generate` to request articles and
 compute vocabulary and carrier coverage. This script accepts the API key from
 the root `.env`; prompts have no watermark vocabulary or evidence quota.
 
+For a local synonym-dictionary expansion workflow, see
+[Cilin cleaning and contextual candidate discovery](docs/cilin-discovery.md).
+It separates conflicting entries and proposes review-only phrase and function-expression
+candidates without changing the runtime watermark lexicon.
+The [experimental expansion](docs/cilin-expansion.md) adds an explicit
+`--lexicon-file` option for audited phrase/construction trials while preserving
+the default catalog.
+The broad Cilin pilot also provides an 18,521-group experimental catalog,
+searchable HTML/CSV/Markdown pair exports, and a resumable DeepSeek cross-domain
+comparison. See the [broad dictionary workflow](docs/cilin-expansion.md#broad-dictionary-and-cross-domain-pilot).
+Optional [per-position fluency review](docs/watermark.md#permissive-fluency-review)
+accepts basically readable substitutions, with one candidate per request and
+persistent judgment caching. The strict semantic-review mode remains available.
+
 The `analyze` command exposes deterministic text statistics for calibration,
 and `embed --audit-output [file]` writes an HMAC-SM3 integrity record with text
 digests and model metadata. Passing `--audit-sm2-private-key` additionally
 attaches a publicly verifiable SM2 signature. The audit record does not store
 raw prompts.
+Detection JSON includes an uncalibrated `confidence` object with evidence
+strength, Z score and fair-bit null p-value. `detect --format text` prints a
+readable summary; these scores are not source probabilities. See
+[confidence and evidence strength](docs/watermark.md#confidence-and-evidence-strength).
+
+For comparison against actual ordinary-text controls, use
+[`detect --reference-file`](docs/watermark.md#reference-based-watermark-probability).
+This mode replaces the fixed hit-rate cutoff with beta-binomial reference
+odds and an explicit watermark prior. Its model-conditional probabilities
+remain uncalibrated; paired article and domain holdouts are reproducible
+without further API calls.
 
 An experimental [fixed-key feature baseline](docs/feature-watermark.md) adds
 pinyin, stroke, and radical feature channels. Use `demo --scheme features` from

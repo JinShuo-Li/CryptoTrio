@@ -3,11 +3,11 @@
 import hashlib
 import hmac
 import json
-import math
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from functools import lru_cache
 
 from .core import DetectionResult, EmbedResult, Watermarker
+from .statistics import binomial_tail as _binomial_tail
 from .lexicon import (
     EXPRESSION_PATTERN,
     GROUPS,
@@ -203,23 +203,9 @@ def feature_catalog(channel: str = "joint") -> dict[str, object]:
     }
 
 
-def _binomial_tail(hits: int, count: int) -> float | None:
-    """P[X >= hits] for independent, fair null bits; not source probability."""
-    if count == 0:
-        return None
-    if hits == 0:
-        return 1.0
-    if hits <= count // 2:
-        return 1.0 - _binomial_tail(count - hits + 1, count)
-    term = math.exp(
-        math.lgamma(count + 1) - math.lgamma(hits + 1)
-        - math.lgamma(count - hits + 1) - count * math.log(2)
-    )
-    terms = [term]
-    for k in range(hits, count):
-        term *= (count - k) / (k + 1)
-        terms.append(term)
-    return min(1.0, math.fsum(terms))
+def _detection_fields(result):
+    """Copy constructor fields; computed confidence is rebuilt by subclasses."""
+    return {item.name: getattr(result, item.name) for item in fields(result) if item.init}
 
 
 @dataclass(frozen=True)
@@ -268,7 +254,7 @@ class FeatureWatermarker(Watermarker):
     def detect(self, text: str, threshold: float = 0.8, min_evidence: int = 20) -> FeatureDetectionResult:
         result = super().detect(text, threshold, min_evidence)
         return FeatureDetectionResult(
-            **asdict(result),
+            **_detection_fields(result),
             channel=self.channel,
             null_model_p_value=_binomial_tail(result.hits, result.evidence_count),
         )
@@ -286,10 +272,10 @@ class IndependentFeatureWatermarker(Watermarker):
 
     algorithm_version = "lexical-feature-independent-hmac-sm3-v2-window16"
 
-    def __init__(self, key: bytes):
-        super().__init__(key)
+    def __init__(self, key: bytes, *, lexicon=None):
+        super().__init__(key, lexicon=lexicon)
         self.lexicon_version = (
-            f"{LEXICON_VERSION}:{FEATURE_VERSION}:{INDEPENDENT_FEATURE_VERSION}"
+            f"{self._lexicon.LEXICON_VERSION}:{FEATURE_VERSION}:{INDEPENDENT_FEATURE_VERSION}"
         )
         self._channel_keys = {
             channel: hmac.new(
@@ -308,8 +294,14 @@ class IndependentFeatureWatermarker(Watermarker):
                 return channel
         return None
 
+    def _owner_for_group(self, group_id: str) -> str | None:
+        owner = self.channel_for_group(group_id)
+        if owner is None and group_id in getattr(self._lexicon, "extra_group_ids", ()):
+            return "lexical"
+        return owner
+
     def _target_for(self, group: ExpressionGroup, context: str) -> str | None:
-        channel = self.channel_for_group(group.group_id)
+        channel = self._owner_for_group(group.group_id)
         if channel is None:
             return None
         # The public feature code describes the candidate.  The channel
@@ -340,7 +332,7 @@ class IndependentFeatureWatermarker(Watermarker):
         """Count applied edits by owner channel for reporting and experiments."""
         counts = {channel: 0 for channel in INDEPENDENT_FEATURE_CHANNELS}
         for edit in result.edits:
-            channel = self.channel_for_group(edit.group_id)
+            channel = self._owner_for_group(edit.group_id)
             if channel is not None:
                 counts[channel] += 1
         return counts
@@ -352,18 +344,18 @@ class IndependentFeatureWatermarker(Watermarker):
         hits = 0
         occurrences = 0
         seen: set[tuple[str, str]] = set()
-        for sentence_match in SENTENCE_PATTERN.finditer(text):
+        for sentence_match in self._lexicon.SENTENCE_PATTERN.finditer(text):
             sentence = sentence_match.group()
             sentence_groups: set[str] = set()
-            for match in EXPRESSION_PATTERN.finditer(sentence):
+            for match in self._lexicon.EXPRESSION_PATTERN.finditer(sentence):
                 source = match.group()
-                group = WORD_TO_GROUP[source]
-                if self.channel_for_group(group.group_id) != channel:
+                group = self._lexicon.WORD_TO_GROUP[source]
+                if self._owner_for_group(group.group_id) != channel:
                     continue
                 occurrences += 1
-                if not is_selected_carrier(sentence, match.start(), match.end()):
+                if not self._lexicon.is_selected_carrier(sentence, match.start(), match.end()):
                     continue
-                context = carrier_context(sentence, match.start(), match.end())
+                context = self._lexicon.carrier_context(sentence, match.start(), match.end())
                 target = self._target_for(group, context)
                 evidence_id = (context, group.group_id)
                 if group.group_id in sentence_groups:
@@ -393,7 +385,7 @@ class IndependentFeatureWatermarker(Watermarker):
             lexicon_version=f"{self.lexicon_version}:{channel}",
         )
         return FeatureDetectionResult(
-            **asdict(result),
+            **_detection_fields(result),
             channel=channel,
             null_model_p_value=_binomial_tail(hits, evidence_count),
         )

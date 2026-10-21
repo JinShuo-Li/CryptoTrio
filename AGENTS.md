@@ -25,6 +25,7 @@ Working assumptions:
 - **Generation-time research:** optional token sampling watermarks in `backend/app/services/synthid/`; SM2/SM3/SM4 provenance in `backend/app/core/gm.py` and `backend/app/services/provenance.py`. Keep these interfaces separate from the standard-library lexical watermarker. See `docs/watermark-integration.md`.
 - **Optional fusion:** `app.services.fusion` explicitly composes both watermark routes and signs a layered passport; see `docs/fusion.md`. Standalone interfaces remain available.
 - **Optional Apple Silicon inference:** the shared loader supports MPS with FP16. CUDA/XPU NF4 and explicit `mps-fp16` profiles stay separate; see `docs/research/setup-mps.md`. Hardware and model/precision changes require separate evaluation and calibration.
+- **Optional Cilin lexicons:** standalone lexical and independent-channel markers accept instance-local experimental catalogs via `--lexicon-file`; the default 66 groups remain pinned. See `docs/cilin-expansion.md`. Preserve the distinction between automatic screening, agent review, and human validation.
 - **Deployment:** Docker Compose (single machine).
 
 The web stack remains a direction, not a frozen contract. Keep this file and README.md aligned with implementation changes.
