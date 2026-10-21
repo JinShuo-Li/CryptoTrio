@@ -191,6 +191,54 @@ class ModelLoadingTests(unittest.TestCase):
                     chunk.assert_called_once()
 
 
+@unittest.skipUnless(
+    all(importlib.util.find_spec(name) for name in ("torch", "transformers", "bitsandbytes")),
+    "NF4 dependencies are required for output-head conversion checks",
+)
+class NF4OutputHeadTests(unittest.TestCase):
+    def test_cuda_profile_converts_the_untied_output_head(self):
+        import bitsandbytes
+        import torch
+        import transformers
+        from transformers.integrations.bitsandbytes import replace_with_bnb_linear
+        from transformers.quantizers.base import HfQuantizer
+
+        class TinyModel(torch.nn.Module):
+            all_tied_weights_keys = {}
+            _keep_in_fp32_modules = None
+
+            def __init__(self):
+                super().__init__()
+                self.decoder = torch.nn.Linear(8, 8)
+                self.lm_head = torch.nn.Linear(8, 16, bias=False)
+
+            def get_output_embeddings(self):
+                return self.lm_head
+
+        model = TinyModel()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkpoint = root / "models/test-checkpoint"
+            checkpoint.mkdir(parents=True)
+            with patch.object(local_model, "ROOT", root), \
+                    patch.object(local_model, "resolve_device", return_value="cuda"), \
+                    patch.object(transformers.AutoTokenizer, "from_pretrained"), \
+                    patch.object(transformers.Qwen3_5ForCausalLM, "from_pretrained",
+                                 return_value=model) as factory:
+                local_model.load_local_model({
+                    "local_path": str(checkpoint), "loading": "bnb-nf4-double-bf16",
+                })
+                config = factory.call_args.kwargs["quantization_config"]
+        skips = HfQuantizer.get_modules_to_not_convert(
+            model, config.llm_int8_skip_modules, model._keep_in_fp32_modules,
+        )
+        converted = replace_with_bnb_linear(
+            model, modules_to_not_convert=skips, quantization_config=config,
+        )
+        self.assertIsInstance(converted.decoder, bitsandbytes.nn.Linear4bit)
+        self.assertIsInstance(converted.lm_head, bitsandbytes.nn.Linear4bit)
+
+
 @unittest.skipUnless(AVAILABLE, "PyTorch is required for device helper tests")
 class DeviceHelperTests(unittest.TestCase):
     def test_cpu_override_wins(self):
