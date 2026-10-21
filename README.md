@@ -171,6 +171,13 @@ strength, Z score and fair-bit null p-value. `detect --format text` prints a
 readable summary; these scores are not source probabilities. See
 [confidence and evidence strength](docs/watermark.md#confidence-and-evidence-strength).
 
+For comparison against actual ordinary-text controls, use
+[`detect --reference-file`](docs/watermark.md#reference-based-watermark-probability).
+This mode replaces the fixed hit-rate cutoff with beta-binomial reference
+odds and an explicit watermark prior. Its model-conditional probabilities
+remain uncalibrated; paired article and domain holdouts are reproducible
+without further API calls.
+
 An experimental [fixed-key feature baseline](docs/feature-watermark.md) adds
 pinyin, stroke, and radical feature channels. Use `demo --scheme features` from
 `backend/`, or compare it with the lexical scheme using

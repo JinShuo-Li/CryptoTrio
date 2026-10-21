@@ -33,6 +33,7 @@ from .reviewer import FluencyModelReviewer, LocalModelReviewer, MechanicalReview
 from .text_features import extract_text_features
 from .lexicon import DOMAINS, lexicon_catalog
 from .statistics import format_detection
+from .reference import detect_with_reference, format_reference, load_reference
 
 
 def _json_print(value: object) -> None:
@@ -147,7 +148,12 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_text_args(detect_parser)
     _add_scheme_args(detect_parser)
     detect_parser.add_argument("--key-file", default=".watermark.key")
-    detect_parser.add_argument("--threshold", type=float, default=0.8)
+    detect_parser.add_argument("--threshold", type=float,
+                               help="Legacy hit-rate cutoff (default 0.8); incompatible with references.")
+    detect_parser.add_argument("--reference-file", type=Path,
+                               help="Fit-derived ordinary/watermarked reference JSON; replaces hit-rate cutoff.")
+    detect_parser.add_argument("--watermark-prior", type=float,
+                               help="Prior probability in reference mode (default 0.5).")
     detect_parser.add_argument("--min-evidence", type=int, default=20)
     detect_parser.add_argument("--format", choices=("json", "text"), default="json",
                                help="JSON result or a readable Chinese score summary.")
@@ -290,11 +296,25 @@ def main(argv: list[str] | None = None) -> int:
             _json_print(report)
         elif args.command == "detect":
             marker = _build_marker(args, _read_key(args.key_file))
-            detection = marker.detect(_read_text(args), args.threshold, args.min_evidence)
-            if args.format == "text":
-                print(format_detection(detection))
+            if args.reference_file:
+                if args.threshold is not None:
+                    raise ValueError("--threshold cannot be combined with --reference-file")
+                report = detect_with_reference(marker, _read_text(args), load_reference(args.reference_file),
+                    watermark_prior=args.watermark_prior if args.watermark_prior is not None else 0.5,
+                    min_evidence=args.min_evidence)
+                if args.format == "text":
+                    print(format_reference(report))
+                else:
+                    _json_print(report)
             else:
-                _json_print(asdict(detection))
+                if args.watermark_prior is not None:
+                    raise ValueError("--watermark-prior requires --reference-file")
+                detection = marker.detect(_read_text(args),
+                    args.threshold if args.threshold is not None else 0.8, args.min_evidence)
+                if args.format == "text":
+                    print(format_detection(detection))
+                else:
+                    _json_print(asdict(detection))
         elif args.command == "feature-catalog":
             catalog = (
                 independent_feature_catalog()

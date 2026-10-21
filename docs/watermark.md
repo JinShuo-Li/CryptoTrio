@@ -54,6 +54,100 @@ Run the installation command from the repository root. Build tooling requires se
 | `confidence` | Continuous statistical evidence and a descriptive strength level; see below |
 | `calibrated` | Currently `false`: thresholds have not been calibrated on a dataset |
 
+### Reference-based watermark probability
+
+`detect --reference-file [profile.json]` compares a text with actual
+unwatermarked and reviewed-watermarked references. It replaces the legacy
+hit-rate cutoff in this mode; `--threshold` is rejected when a reference is
+supplied. Without references, the legacy detector remains available for
+reproducing earlier experiments. Embedding and signed audit formats are
+unchanged. The fusion service also retains its separate existing policy.
+
+One Bernoulli observation is a deduplicated carrier matching the key's target,
+not the model reviewer approving an edit. For each class H0 (unwatermarked)
+and H1 (watermarked under the reference review policy), pool training hits h
+and evidence n. A common Jeffreys Beta(1/2,1/2) rate prior gives
+`a = h + 1/2`, `b = n - h + 1/2`. For a test text with k hits out of N:
+
+```text
+L_j = C(N,k) * B(k+a_j, N-k+b_j) / B(a_j,b_j)
+posterior odds = [pi / (1-pi)] * [L_1 / L_0]
+P(H1 | counts, references, model) = pi*L_1 / (pi*L_1 + (1-pi)*L_0)
+```
+
+The predictive likelihood is the
+[beta-binomial mass](https://mc-stan.org/docs/functions-reference/beta-binomial-distribution.html).
+It integrates uncertainty in the fitted match rate. The default class prior
+`pi = 0.5` is an explicit symmetric experimental assumption, not a measured
+watermark prevalence; set `--watermark-prior 0.1`, for example. The
+Beta rate prior and the class prior serve different purposes.
+
+The new JSON report includes `watermark_probability`,
+`unwatermarked_probability`, `watermark_prior`, `log_bayes_factor`,
+`log_posterior_odds`, both reference match rates and the profile digest.
+It reports `probability_calibrated: false`. With equal false-positive and
+false-negative costs, the decision is positive when posterior odds exceed
+one and at least `--min-evidence` items are available. A tie is negative.
+With no evidence the posterior equals the prior; short texts abstain.
+Probabilities may round to zero or one, so finite log odds are retained.
+
+Profiles bind the algorithm, lexicon and watermark key through a
+domain-separated HMAC-SM3 key tag. They store aggregate counts, article IDs
+and the review policy; they contain no secret key or API token. A profile
+SM3 digest detects accidental changes and is not a signature. Only load
+trusted profiles. Rebuild references when the review policy changes, and
+validate again for new domains, lengths or attacks. The detector cannot
+infer a text's actual review policy from the text itself.
+
+Reproduce the paired offline experiment from the repository root after the
+short and medium fluency pilots have completed:
+
+```bash
+PYTHONPATH=backend python3 scripts/cilin_reference_experiment.py \
+  --output-dir outputs/cilin-reference-v1
+PYTHONPATH=backend python3 -m app.services.watermark detect \
+  --scheme feature-channels \
+  --lexicon-file outputs/cilin-broad-v1/broad.lexicon.json \
+  --key-file outputs/cilin-reference-v1/public-experiment.key \
+  --input outputs/cilin-reference-v1/example-marked.txt \
+  --reference-file outputs/cilin-reference-v1/example-held-out-profile.json \
+  --watermark-prior 0.5 --format text
+```
+
+The saved experiment re-extracted identical counts from all 24 texts. Ordinary
+originals had 796/1,580 matches (50.38%); reviewed watermarks had 1,262/1,580
+(79.87%). Leave-one-article-pair-out fits 11 pairs and tests the remaining
+original and watermark together. Leave-one-domain-out fits 10 pairs and tests
+both pairs from the remaining domain. Both protocols detected 12/12 marked
+texts with 0/12 ordinary positives, at each predeclared prior of 1%, 10% and
+50%. The previous 80% rule detected 6/12 marked texts with 0/12 ordinary
+positives. At the 50% prior, article-holdout marked probabilities ranged from
+99.9396% to nearly 100%; the highest original probability was 0.0333%.
+
+See the generated `outputs/cilin-reference-v1/参照概率实验报告.md`,
+`held-out-results.json` and `逐篇概率.csv`. Each held-out record lists its
+training article IDs. The exported `reference-profile.json` fits all 12 pairs
+for future independent texts and is not used to report held-out performance.
+The example profile excludes the example's original and watermark together.
+All keys in this experiment are public and unsuitable for production.
+
+These are probabilities conditional on a pooled common-rate model with
+conditionally independent keyed matches, an explicit prior, and a small
+reference collection. Integrating the rate does not automatically model
+sentence correlations or domain heterogeneity. The 12 originals are
+unwatermarked DeepSeek output, not independently collected human text.
+The pilot holdouts are exploratory, not an independent final test, and 0/12
+false positives does not establish a population false-positive rate of zero.
+Freeze the profile, prior and rule before testing additional independent
+controls, human text, multiple keys and attacked texts. Check probability
+calibration on these additional data. A high model probability is not a
+measured accuracy guarantee, AI-authorship probability or cryptographic proof.
+
+For Python callers, `fit_reference(pairs, key=..., review_policy=...)` accepts
+saved plain/reviewed detection pairs; `detect_with_reference(marker, text,
+profile, watermark_prior=0.5)` performs blind extraction and key/version
+checks before scoring. Training callers must exclude all test counterparts.
+
 ### Confidence and evidence strength
 
 Every lexical, feature and independent-channel detection now includes a
