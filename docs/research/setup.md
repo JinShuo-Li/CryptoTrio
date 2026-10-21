@@ -52,6 +52,16 @@ single allocation above roughly 1 GiB. See [setup-xpu.md](setup-xpu.md) for the
 tested environment, the pinned `torch==2.14.0+xpu` wheel, model download,
 validation gate and the Linux batch runner. The CUDA path is unchanged.
 
+### Apple Silicon MPS
+
+Apple M-series Macs can use the separate FP16 MPS path documented in
+[setup-mps.md](setup-mps.md). Begin with the existing Qwen3-1.7B checkpoint;
+Qwen3.5-9B requires an explicit `mps-fp16` candidate and substantially more
+unified memory than the CUDA/XPU NF4 profile. `requirements-mps.txt` omits
+bitsandbytes. MPS is selected before CPU, while an explicit CPU override remains
+available for ordinary checkpoints. Do not reuse historical model/precision
+thresholds or claim those CUDA results as MPS measurements.
+
 A typical existing-CUDA-Python setup is:
 
 ```powershell

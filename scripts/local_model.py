@@ -95,7 +95,18 @@ def resolve_device(cpu=False):
         return 'cuda'
     if hasattr(torch, 'xpu') and torch.xpu.is_available():
         return 'xpu'
+    mps = getattr(getattr(torch, 'backends', None), 'mps', None)
+    if mps is not None and mps.is_available():
+        return 'mps'
     return 'cpu'
+
+
+def model_dtype(device):
+    """Use FP16 on MPS, BF16 on CUDA/XPU, and FP32 on CPU."""
+    import torch
+    if device == 'mps':
+        return torch.float16
+    return torch.bfloat16 if device in {'cuda', 'xpu'} else torch.float32
 
 
 def device_name(device):
@@ -105,6 +116,8 @@ def device_name(device):
         return torch.cuda.get_device_name(0)
     if device == 'xpu':
         return torch.xpu.get_device_name(0)
+    if device == 'mps':
+        return 'Apple GPU (MPS)'
     return None
 
 
@@ -115,9 +128,12 @@ def synchronize(device):
         torch.cuda.synchronize()
     elif device == 'xpu':
         torch.xpu.synchronize()
+    elif device == 'mps':
+        torch.mps.synchronize()
 
 
 def reset_peak_memory(device):
+    """Reset hardware peak counters where supported; MPS exposes none."""
     import torch
     if device == 'cuda':
         torch.cuda.reset_peak_memory_stats()
@@ -131,10 +147,13 @@ def memory_allocated_mib(device):
         return torch.cuda.memory_allocated() / 1024**2
     if device == 'xpu':
         return torch.xpu.memory_allocated() / 1024**2
+    if device == 'mps':
+        return torch.mps.current_allocated_memory() / 1024**2
     return None
 
 
 def max_memory_allocated_mib(device):
+    """Return a measured peak, or None when the backend has no peak API."""
     import torch
     if device == 'cuda':
         return torch.cuda.max_memory_allocated() / 1024**2
@@ -145,19 +164,25 @@ def max_memory_allocated_mib(device):
 
 def load_local_model(lock=None, cpu=False):
     import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
     lock = lock or json.loads((ROOT / 'models/model-lock.json').read_text(encoding='utf-8'))
     directory = Path(lock['local_path']).resolve()
     if not directory.is_dir() or directory.parent != (ROOT / 'models').resolve():
         raise ValueError('Model must exist inside the project models directory')
     device = resolve_device(cpu=cpu)
+    loading = lock.get('loading')
+    if loading == 'bnb-nf4-double-bf16' and device not in {'cuda', 'xpu'}:
+        raise RuntimeError('This NF4 profile requires CUDA or Intel XPU. '
+                           'On Apple Silicon use Qwen3-1.7B or explicitly prepare '
+                           'the mps-fp16 profile; no full-size fallback is performed.')
+    if loading == 'mps-fp16' and device != 'mps':
+        raise RuntimeError('The mps-fp16 profile requires an available Apple MPS device.')
+    if loading not in {None, 'bnb-nf4-double-bf16', 'mps-fp16'}:
+        raise ValueError('Unsupported model loading profile: ' + str(loading))
+    from transformers import AutoModelForCausalLM, AutoTokenizer
     torch.set_num_threads(4)
     tokenizer = AutoTokenizer.from_pretrained(directory, local_files_only=True, trust_remote_code=False)
     common = dict(local_files_only=True, trust_remote_code=False, attn_implementation='sdpa')
-    if lock.get('loading') == 'bnb-nf4-double-bf16':
-        if device == 'cpu':
-            raise RuntimeError('This NF4 profile requires a CUDA or Intel XPU device; '
-                               'refusing an implicit full-size CPU load')
+    if loading == 'bnb-nf4-double-bf16':
         from transformers import BitsAndBytesConfig, Qwen3_5ForCausalLM
         # On Intel XPU the output head must stay unquantized so it can be split
         # into bounded chunks; the 9B head is untied, so this does not change
@@ -184,10 +209,20 @@ def load_local_model(lock=None, cpu=False):
             device_map=placement).eval()
         if device == 'xpu':
             install_chunked_io(model)
+    elif device == 'mps':
+        loader = AutoModelForCausalLM
+        if loading == 'mps-fp16':
+            from transformers import Qwen3_5ForCausalLM
+            loader = Qwen3_5ForCausalLM
+        # Place weights directly on MPS instead of creating a full CPU model
+        # and then a second device copy in unified memory. No bnb dependency.
+        model = loader.from_pretrained(
+            directory, **common, dtype=model_dtype(device),
+            device_map={'': 'mps'}, low_cpu_mem_usage=True).eval()
     else:
         model = AutoModelForCausalLM.from_pretrained(
             directory, **common,
-            dtype=torch.bfloat16 if device in {'cuda', 'xpu'} else torch.float32).to(device).eval()
+            dtype=model_dtype(device)).to(device).eval()
     return tokenizer, model, device
 
 

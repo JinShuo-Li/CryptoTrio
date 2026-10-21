@@ -109,7 +109,8 @@ Fusion is opt-in. Its generation key and lexical key are derived with separate
 HMAC-SM3 domains; existing standalone keys are not implicitly reused. See
 [fusion](fusion.md) for the policy and [XPU setup](research/setup-xpu.md) for
 hardware requirements. XPU chunking addresses large allocation limits and is
-not a matched speed benchmark or an Apple MPS implementation.
+not a matched speed benchmark. Subsequent Apple Silicon support uses a separate
+[MPS FP16 path](research/setup-mps.md), not the XPU chunking implementation.
 
 The integration also checks that the displayed verdict, grade, and policy
 match the signed evidence and the recomputed fusion result. Optional GM tests

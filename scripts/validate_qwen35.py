@@ -22,11 +22,14 @@ def main():
         raise FileExistsError('Validation report already exists; preserve or rename it before another run')
     import torch
     import transformers
-    import bitsandbytes
     from transformers import LogitsProcessorList, set_seed
     from app.services.synthid.gm import GMProcessor, GMDetector
     from app.services.synthid.league import LeagueProcessor, LeagueDetector
     lock = json.loads((ROOT / 'models/qwen35-candidate.json').read_text(encoding='utf-8'))
+    bitsandbytes_version = None
+    if lock.get('loading') == 'bnb-nf4-double-bf16':
+        import bitsandbytes
+        bitsandbytes_version = bitsandbytes.__version__
     from app.core.gm import load_identity
     # A fresh checkout has no identity; create one locally before loading weights.
     identity = load_identity(ROOT / 'private/gm-identity.json')
@@ -34,8 +37,9 @@ def main():
     tokenizer, model, device = load_local_model(lock)
     load_seconds = time.perf_counter() - started
     print('Model loaded; validating three short replies.', flush=True)
-    if type(model.lm_head).__name__ not in {'Linear4bit', 'ChunkedLinear'}:
-        raise RuntimeError('Output head was neither quantized nor chunked for this memory profile')
+    expected_heads = {'Linear'} if lock.get('loading') == 'mps-fp16' else {'Linear4bit', 'ChunkedLinear'}
+    if type(model.lm_head).__name__ not in expected_heads:
+        raise RuntimeError('Output head does not match the selected loading profile')
     offloaded_parameters = check_parameter_storage(model)
     print(f'Offload storage verified: {len(offloaded_parameters)} backed meta parameter(s).', flush=True)
     key = bytes.fromhex(identity['watermark_key'])
@@ -72,7 +76,8 @@ def main():
     report = {'model': lock, 'load_seconds': load_seconds, 'training': False,
               'loader_sm3': hashlib.new('sm3', (ROOT / 'scripts/local_model.py').read_bytes()).hexdigest(),
               'torch': torch.__version__, 'transformers': transformers.__version__,
-              'bitsandbytes': bitsandbytes.__version__, 'device_map': getattr(model, 'hf_device_map', None),
+              'bitsandbytes': bitsandbytes_version, 'dtype': str(next(model.parameters()).dtype),
+              'device_map': getattr(model, 'hf_device_map', None),
               'offloaded_parameters': offloaded_parameters,
               'lm_head_type': type(model.lm_head).__name__,
               'gpu': device_name(device), 'device': device, 'samples': rows,
