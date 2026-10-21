@@ -1,0 +1,48 @@
+{
+  "schema": "four-group-B-single-generation-no-length-validation-v1",
+  "group": "B",
+  "planned": 12,
+  "model": {
+    "model_id": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "loading": "bnb-nf4-double-bf16",
+    "text_only": true
+  },
+  "sampling": {
+    "temperature": 0.8,
+    "top_k": 40,
+    "top_p": 0.95,
+    "repetition_penalty": 1.0,
+    "do_sample": true,
+    "thinking": false
+  },
+  "tokenizer_sm3": "7d24293254ee24398ccba7c432075b16042df0a024c75ba274fd95aa4b4241e1",
+  "generation_watermark": true,
+  "lexical_watermark": false,
+  "watermark_profile": "hybrid-hmac-sm3-h4-m30-r5-a80-v1",
+  "watermark_key_id": "663eb560e0da97751dd9c6f2",
+  "source_sm3": {
+    "scripts/local_model.py": "87ee862b7e2e497f8d8e41c680ed69530a96ffe68e75a22771620c860bb58994",
+    "scripts/research_runtime.py": "94023419a0c9b58866e26dc9ac5684cd6a95ebdddf2f8877f94083951389f9f9",
+    "backend/app/services/synthid/gm.py": "56d183df82dfd794dfcf9ef16269cf96a5286f41421223f8d8cde3415cd8d5d7",
+    "backend/app/services/synthid/hybrid.py": "be2e76c980c5cd18c2c7e6d38707eefd3aef949bebc7f710d0ccc9e6d1876bb8",
+    "backend/app/services/synthid/league.py": "76e0c102eff82f1cdeea0b7f7c0fcd916706a74f07127c2515654500a3018b5a"
+  },
+  "shared_runner_sm3": "822928b2536a8d83a915e45bec78c284b00d85a2ac8ae5833b0ab2080bcad4e5",
+  "runner_sm3": "5ce612627e8d512daa737877916573da562e9f09973aca9931b6e83ccb2010c8",
+  "source_manifest_sm3": "aa00f468d02e483fdf953bec531030f3b816288b9d74688bfa319af682251f34",
+  "manifest_sm3": "d6e273197baa35a7d0a02cdf5821618814a6c6645e47cdaa50ae37e20ce14167",
+  "prompt_policy": "Exact original JSONL rows for themes 5 and 6; no prompt changes",
+  "length_validation": false,
+  "selection": "None; retain the only generated output",
+  "attempts_per_task": 1,
+  "regenerations": 0,
+  "seed_rule": "Original task.seed without retry offsets",
+  "text_transformations": "None; decode saved output tokens with skip_special_tokens=True",
+  "output_budget": "Original per-task maximum; no minimum-token or EOS suppression",
+  "cpu_lookup": true,
+  "detection_scores_used": false,
+  "detectors_run": false,
+  "protocol_override": "User explicitly requested no length validation for this B run",
+  "A_comparison": "Prompts and base seeds match A attempt 1; prior exported A may use later retries"
+}
