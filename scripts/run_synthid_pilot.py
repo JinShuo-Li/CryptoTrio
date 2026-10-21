@@ -20,7 +20,7 @@ import torch
 import transformers
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
-from local_model import device_name, model_dtype, resolve_device, synchronize
+from local_model import device_name, model_dtype, resolve_device, synchronize, use_generation_cache
 from app.services.synthid.core import MeanDetector, PROFILE, key_id, load_or_create_key, watermark_config
 
 
@@ -104,7 +104,7 @@ def main():
     stops = [x for x in stops + [tokenizer.pad_token_id] if x is not None]
     settings = dict(do_sample=True, temperature=0.8, top_k=40, top_p=0.95,
                     max_new_tokens=args.max_new_tokens, repetition_penalty=1.0,
-                    pad_token_id=tokenizer.pad_token_id, use_cache=True)
+                    pad_token_id=tokenizer.pad_token_id, use_cache=use_generation_cache(device))
     lock = ROOT / "models/model-lock.json"
     model_lock = json.loads(lock.read_text(encoding="utf-8")) if lock.exists() else None
     source_paths = [Path(__file__), ROOT / "scripts/research_runtime.py",

@@ -58,7 +58,7 @@ def generate(lock, tokenizer, model, device, marker, prompt, max_new_tokens, see
              watermarked: bool) -> str:
     import torch
     from transformers import LogitsProcessorList, set_seed
-    from local_model import chat_template_options
+    from local_model import chat_template_options, use_generation_cache
     from app.services.synthid.hybrid import HybridProcessor
 
     rendered = tokenizer.apply_chat_template(
@@ -67,7 +67,8 @@ def generate(lock, tokenizer, model, device, marker, prompt, max_new_tokens, see
     inputs = tokenizer(rendered, return_tensors="pt").to(device)
     neutral = dict(do_sample=True, temperature=1.0, top_k=0, top_p=1.0,
                    repetition_penalty=1.0, max_new_tokens=max_new_tokens,
-                   pad_token_id=tokenizer.pad_token_id, use_cache=True)
+                   pad_token_id=tokenizer.pad_token_id,
+                   use_cache=use_generation_cache(device))
     set_seed(seed)
     processor = HybridProcessor(marker.generation_key, inputs.input_ids.shape[1],
                                 enabled=watermarked)

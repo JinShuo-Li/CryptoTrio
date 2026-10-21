@@ -14,6 +14,7 @@ import research_runtime
 from local_model import (
     chat_template_options, device_name, load_local_model, max_memory_allocated_mib,
     memory_allocated_mib, reset_peak_memory, resolve_device, synchronize,
+    use_generation_cache,
 )
 
 
@@ -56,7 +57,8 @@ def main():
     with torch.inference_mode():
         output = model.generate(**inputs, do_sample=True, temperature=.8,
                                 top_k=40, top_p=.95, max_new_tokens=args.max_new_tokens,
-                                pad_token_id=tokenizer.pad_token_id)
+                                pad_token_id=tokenizer.pad_token_id,
+                                use_cache=use_generation_cache(device))
     synchronize(device)
     elapsed = time.perf_counter() - started
     peak_mib = max_memory_allocated_mib(device)

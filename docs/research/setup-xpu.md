@@ -167,6 +167,16 @@ it is deliberately left unquantized and chunked instead.
   `flash-linear-attention` have no XPU kernels here, so Transformers falls back
   to reference PyTorch implementations. Generation is correct but slower than
   on a CUDA build with those kernels.
+- The reference Gated Delta Net **decode cache** drifts after roughly 30–50
+  tokens on this XPU build: the first sentences stay on topic, then the text
+  stops following the prompt. The loader therefore disables the recurrent cache
+  on XPU (`use_cache=False`). Output stays coherent, but generation is about
+  2–3× slower: 48 tokens took 19 s with the cache and 48 s without it.
+  Optimized CUDA kernels keep the cache enabled.
+- Qwen checkpoints sometimes declare only `<|endoftext|>` in `config.json`
+  while the chat template ends an assistant turn with `<|im_end|>`. The loader
+  adds both tokens to the generation stop set, so decoding does not continue
+  into a new turn.
 - `bitsandbytes` XPU support is recent. If a future update breaks NF4 loading,
   pin `0.50.2`; the recorded evidence was produced with that version.
 - Detection is CPU-only, tokenizer-based, and unaffected by the accelerator.

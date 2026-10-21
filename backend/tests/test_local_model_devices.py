@@ -209,6 +209,12 @@ class DeviceHelperTests(unittest.TestCase):
         self.assertIsNone(device_name("cpu"))
         self.assertIsNone(memory_allocated_mib("cpu"))
 
+    def test_generation_cache_is_disabled_on_xpu(self):
+        from local_model import use_generation_cache
+        self.assertFalse(use_generation_cache("xpu"))
+        self.assertTrue(use_generation_cache("cuda"))
+        self.assertTrue(use_generation_cache("cpu"))
+
     def test_chunked_embedding_matches_dense_lookup(self):
         import torch
         from local_model import _chunked_modules

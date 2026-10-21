@@ -109,6 +109,17 @@ def model_dtype(device):
     return torch.bfloat16 if device in {'cuda', 'xpu'} else torch.float32
 
 
+def use_generation_cache(device):
+    """Disable the recurrent decode cache on XPU.
+
+    With the reference Gated Delta Net kernels, the cached decode state drifts
+    after roughly 30-50 tokens and the text stops following the prompt.
+    Recomputing the sequence without a cache is slower but stays coherent.
+    Optimized CUDA kernels are unaffected.
+    """
+    return device != 'xpu'
+
+
 def device_name(device):
     """Human-readable accelerator name for run metadata."""
     import torch
@@ -160,6 +171,29 @@ def max_memory_allocated_mib(device):
     if device == 'xpu':
         return torch.xpu.max_memory_allocated() / 1024**2
     return None
+
+
+def configure_generation_stops(model, tokenizer):
+    """Make chat end-of-turn tokens stop generation on every backend.
+
+    Some Qwen checkpoints declare only <|endoftext|> in config.json while the
+    chat template ends an assistant turn with <|im_end|>. Without this, the
+    model continues into a new turn and the decoded text looks degenerate.
+    """
+    def as_ids(value):
+        if isinstance(value, (list, tuple, set)):
+            return {item for item in value if isinstance(item, int)}
+        return {value} if isinstance(value, int) else set()
+
+    ids = as_ids(getattr(getattr(model, 'generation_config', None), 'eos_token_id', None))
+    ids |= as_ids(getattr(tokenizer, 'eos_token_id', None))
+    vocabulary = tokenizer.get_vocab()
+    if isinstance(vocabulary, dict):
+        for token in ('<|im_end|>', '<|endoftext|>'):
+            if token in vocabulary and isinstance(vocabulary[token], int):
+                ids.add(vocabulary[token])
+    if ids and getattr(model, 'generation_config', None) is not None:
+        model.generation_config.eos_token_id = sorted(ids)
 
 
 def load_local_model(lock=None, cpu=False):
@@ -223,6 +257,7 @@ def load_local_model(lock=None, cpu=False):
         model = AutoModelForCausalLM.from_pretrained(
             directory, **common,
             dtype=model_dtype(device)).to(device).eval()
+    configure_generation_stops(model, tokenizer)
     return tokenizer, model, device
 
 
