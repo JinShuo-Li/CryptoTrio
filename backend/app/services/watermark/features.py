@@ -3,11 +3,11 @@
 import hashlib
 import hmac
 import json
-import math
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from functools import lru_cache
 
 from .core import DetectionResult, EmbedResult, Watermarker
+from .statistics import binomial_tail as _binomial_tail
 from .lexicon import (
     EXPRESSION_PATTERN,
     GROUPS,
@@ -203,23 +203,9 @@ def feature_catalog(channel: str = "joint") -> dict[str, object]:
     }
 
 
-def _binomial_tail(hits: int, count: int) -> float | None:
-    """P[X >= hits] for independent, fair null bits; not source probability."""
-    if count == 0:
-        return None
-    if hits == 0:
-        return 1.0
-    if hits <= count // 2:
-        return 1.0 - _binomial_tail(count - hits + 1, count)
-    term = math.exp(
-        math.lgamma(count + 1) - math.lgamma(hits + 1)
-        - math.lgamma(count - hits + 1) - count * math.log(2)
-    )
-    terms = [term]
-    for k in range(hits, count):
-        term *= (count - k) / (k + 1)
-        terms.append(term)
-    return min(1.0, math.fsum(terms))
+def _detection_fields(result):
+    """Copy constructor fields; computed confidence is rebuilt by subclasses."""
+    return {item.name: getattr(result, item.name) for item in fields(result) if item.init}
 
 
 @dataclass(frozen=True)
@@ -268,7 +254,7 @@ class FeatureWatermarker(Watermarker):
     def detect(self, text: str, threshold: float = 0.8, min_evidence: int = 20) -> FeatureDetectionResult:
         result = super().detect(text, threshold, min_evidence)
         return FeatureDetectionResult(
-            **asdict(result),
+            **_detection_fields(result),
             channel=self.channel,
             null_model_p_value=_binomial_tail(result.hits, result.evidence_count),
         )
@@ -393,7 +379,7 @@ class IndependentFeatureWatermarker(Watermarker):
             lexicon_version=f"{self.lexicon_version}:{channel}",
         )
         return FeatureDetectionResult(
-            **asdict(result),
+            **_detection_fields(result),
             channel=channel,
             null_model_p_value=_binomial_tail(hits, evidence_count),
         )

@@ -51,7 +51,56 @@ Run the installation command from the repository root. Build tooling requires se
 | `evidence_count` | Effective evidence after deduplication |
 | `candidate_occurrences` | All candidate occurrences, including repetitions |
 | `hit_rate` | `hits / evidence_count`, or `null` if there is no evidence |
+| `confidence` | Continuous statistical evidence and a descriptive strength level; see below |
 | `calibrated` | Currently `false`: thresholds have not been calibrated on a dataset |
+
+### Confidence and evidence strength
+
+Every lexical, feature and independent-channel detection now includes a
+`confidence` object, including each independent subchannel. The default CLI
+output remains JSON. Add `--format text` to `detect` for a readable Chinese
+summary with the verdict, evidence strength, hit rate, Z score and p-value:
+
+```bash
+PYTHONPATH=backend python3 -m app.services.watermark detect \
+  --scheme feature-channels \
+  --key-file .watermark.key --input outputs/fluency-marked.txt --format text
+```
+
+For `h` hits out of `n` deduplicated evidence items, the reference model is
+independent fair bits with expected match rate 0.5:
+
+- `z_score = (h - n/2) / sqrt(n/4)`: larger positive values indicate a stronger
+  departure above random matching; zero means matching the null expectation.
+- `p_value = P[Binomial(n, 0.5) >= h]`: the probability of at least this many
+  matches under that reference model. Smaller values indicate stronger
+  evidence, not the probability that the reference model or source is true.
+- `negative_log10_p = -log10(p_value)`: a continuous evidence score kept finite
+  even when the numerical p-value underflows to zero. For example, 6 means a
+  reference tail probability of approximately one in a million.
+- `evidence_sufficient`: whether `n` reaches the configured evidence floor.
+- `level`: `insufficient_evidence` below that floor; otherwise `very_strong`
+  for p ≤ 1e-6, `strong` for p ≤ 1e-3, `moderate` for p ≤ 0.05, and `weak`
+  otherwise. These are descriptive reference-model bands, not calibrated
+  operating thresholds.
+
+With no evidence, all numeric scores are `null`. With too little evidence,
+numeric scores remain available but the strength level is always
+`insufficient_evidence`. All confidence objects carry `calibrated: false`,
+the method version and null-model assumptions. Do not convert `1 - p` into an
+authorship probability or label the hit rate as an AI probability.
+
+The existing `verdict`, hit-rate threshold and minimum evidence rule remain
+unchanged. A result may have a strong statistical signal while missing the
+legacy 0.8 hit-rate threshold; the two fields answer different questions.
+Lexical extensions, contextual dependence and model review still require
+separate null calibration before statistical bands become operational
+false-positive guarantees. Existing feature `null_model_p_value` fields are
+retained and match `confidence.p_value`.
+
+The signed audit schema is preserved: its legacy `detection_confidence` field
+still stores the hit rate. Use the detection result's `confidence` object for
+the new evidence summary.
 
 Embedding also emits an audit record. The record contains SM3 digests of the
 input and output text, model name, timestamp, algorithm versions, reviewer
@@ -162,13 +211,12 @@ the prompt, both texts, edit counts, aggregate detection, and per-channel
 results. When `--key-file` is omitted, a temporary in-memory key is generated
 and never printed or saved.
 
-The displayed “检测置信程度” is the prototype's `hit_rate`, labelled as
-uncalibrated. It is the fraction of keyed evidence items that match the target
-variant, not a calibrated probability that a text came from this system. The
-default evidence floor remains 20; an article can therefore show a 100% hit
-rate while still receiving `insufficient_evidence` if it has fewer than 20
-independent items. Use a lower `--min-evidence` only for a small demonstration,
-not for final detection evaluation.
+The showcase displays statistical evidence strength, Z score and p-value
+separately from the prototype's `hit_rate`. None is a calibrated probability
+that a text came from this system. The default evidence floor remains 20;
+an article can show a 100% hit rate while still receiving
+`insufficient_evidence` if it has fewer than 20 evidence items. Use a lower
+`--min-evidence` only for a small demonstration, not for final evaluation.
 
 ## 5. Implementation and limits
 

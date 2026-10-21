@@ -14,6 +14,7 @@ from .lexicon import (
     is_selected_carrier,
 )
 from .reviewer import MechanicalReviewer, Proposal, ReviewError, Reviewer
+from .statistics import DetectionConfidence, detection_confidence
 
 MAX_TEXT_LENGTH = 20_000
 
@@ -53,6 +54,11 @@ class DetectionResult:
     algorithm_version: str = ALGORITHM_VERSION
     lexicon_version: str = LEXICON_VERSION
     calibrated: bool = False
+    confidence: DetectionConfidence = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, "confidence",
+            detection_confidence(self.hits, self.evidence_count, self.min_evidence))
 
 
 class Watermarker:

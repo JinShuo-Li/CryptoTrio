@@ -32,6 +32,7 @@ from app.core.crypto import generate_key
 from .reviewer import LocalModelReviewer, MechanicalReviewer, Reviewer
 from .text_features import extract_text_features
 from .lexicon import DOMAINS, lexicon_catalog
+from .statistics import format_detection
 
 
 def _json_print(value: object) -> None:
@@ -133,6 +134,8 @@ def _build_parser() -> argparse.ArgumentParser:
     detect_parser.add_argument("--key-file", default=".watermark.key")
     detect_parser.add_argument("--threshold", type=float, default=0.8)
     detect_parser.add_argument("--min-evidence", type=int, default=20)
+    detect_parser.add_argument("--format", choices=("json", "text"), default="json",
+                               help="JSON result or a readable Chinese score summary.")
 
     demo_parser = subparsers.add_parser("demo", help="Run an offline pipeline without network calls.")
     _add_scheme_args(demo_parser)
@@ -261,7 +264,11 @@ def main(argv: list[str] | None = None) -> int:
             _json_print(report)
         elif args.command == "detect":
             marker = _build_marker(args, _read_key(args.key_file))
-            _json_print(asdict(marker.detect(_read_text(args), args.threshold, args.min_evidence)))
+            detection = marker.detect(_read_text(args), args.threshold, args.min_evidence)
+            if args.format == "text":
+                print(format_detection(detection))
+            else:
+                _json_print(asdict(detection))
         elif args.command == "feature-catalog":
             catalog = (
                 independent_feature_catalog()

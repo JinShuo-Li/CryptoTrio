@@ -152,6 +152,10 @@ and `embed --audit-output [file]` writes an HMAC-SM3 integrity record with text
 digests and model metadata. Passing `--audit-sm2-private-key` additionally
 attaches a publicly verifiable SM2 signature. The audit record does not store
 raw prompts.
+Detection JSON includes an uncalibrated `confidence` object with evidence
+strength, Z score and fair-bit null p-value. `detect --format text` prints a
+readable summary; these scores are not source probabilities. See
+[confidence and evidence strength](docs/watermark.md#confidence-and-evidence-strength).
 
 An experimental [fixed-key feature baseline](docs/feature-watermark.md) adds
 pinyin, stroke, and radical feature channels. Use `demo --scheme features` from

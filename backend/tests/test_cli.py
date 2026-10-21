@@ -33,6 +33,21 @@ class CliTests(unittest.TestCase):
             code = main(arguments)
         return code, output.getvalue(), errors.getvalue()
 
+    def test_detect_outputs_confidence_in_json_and_readable_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            key = Path(directory) / "key"
+            key.write_bytes(bytes(range(32)))
+            arguments = ["detect", "--text", "天气晴朗。", "--key-file", str(key)]
+            code, output, errors = self.run_cli(arguments)
+            self.assertEqual(code, 0, errors)
+            score = json.loads(output)["confidence"]
+            self.assertEqual(score["level"], "insufficient_evidence")
+            self.assertIsNone(score["z_score"])
+            code, output, errors = self.run_cli(arguments + ["--format", "text"])
+            self.assertEqual(code, 0, errors)
+            self.assertIn("水印证据强度：证据不足", output)
+            self.assertIn("不表示文本来自 AI", output)
+
     def test_key_embed_and_detect_files(self):
         with tempfile.TemporaryDirectory() as directory:
             key = Path(directory) / "secret.key"

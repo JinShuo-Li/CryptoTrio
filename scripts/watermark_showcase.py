@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.core.crypto import generate_key  # noqa: E402
 from app.services.corpus.generator import DeepSeekCorpusGenerator  # noqa: E402
 from app.services.watermark.core import Watermarker  # noqa: E402
+from app.services.watermark.statistics import CONFIDENCE_LABELS, format_detection  # noqa: E402
 from app.services.watermark.features import (  # noqa: E402
     ALL_FEATURE_CHANNELS,
     FeatureWatermarker,
@@ -98,21 +99,13 @@ def _build_marker(scheme: str, key: bytes, feature_channel: str):
 
 
 def _confidence(result) -> str:
-    value = result.hit_rate
-    if value is None:
-        return "无（没有可用证据）"
-    return f"{value:.2%}（原型命中率，未校准）"
+    return CONFIDENCE_LABELS[result.confidence.level] + "（统计证据强度，未校准）"
 
 
 def _print_detection(label: str, result) -> None:
     print(f"\n[{label}检测]")
-    print(f"判定：{result.verdict}")
-    print(f"检测置信程度：{_confidence(result)}")
-    print(f"命中数/证据数：{result.hits}/{result.evidence_count}")
+    print(format_detection(result))
     print(f"候选出现数：{result.candidate_occurrences}")
-    print(f"阈值：{result.threshold:.2%}；最低证据数：{result.min_evidence}")
-    if hasattr(result, "null_model_p_value"):
-        print(f"公平随机模型 p 值：{result.null_model_p_value:.6g}")
     if hasattr(result, "channels"):
         print("通道明细：")
         for channel, channel_result in result.channels.items():
