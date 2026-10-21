@@ -21,7 +21,8 @@ Working assumptions:
 - **Backend:** Python watermark service and CLI; the web framework is still to be implemented (FastAPI is suggested).
 - **Frontend:** Vue 3 + Vite + Element Plus.
 - **Crypto:** Chinese commercial algorithms — SM2 / SM3 / SM4 (library chosen per language).
-- **Watermarking:** fixed Chinese expression groups + HMAC-SM3 + sentence normalization; optional model review. Segmentation, error correction, and calibrated statistical detection are future work.
+- **Watermarking:** 24 original expression groups, 24 weighted domain noun groups (including six cryptography aliases), and 18 contextual prose groups + HMAC-SM3 + local context normalization; optional model review. Independent channels cover every registered group using pinyin, strokes, radicals, terminology, and lexical prose. Shared hardcoded guards protect technical compounds and limit contextual replacements. Weights control public carrier sampling, not evidence votes. See `docs/domain-lexicon.md` and `docs/prose-carriers.md`. Segmentation, learned style/key routing, error correction, and calibrated statistical detection are future work.
+- **Generation-time research:** optional token sampling watermarks in `backend/app/services/synthid/`; SM2/SM3/SM4 provenance in `backend/app/core/gm.py` and `backend/app/services/provenance.py`. Keep these interfaces separate from the standard-library lexical watermarker. See `docs/watermark-integration.md`.
 - **Deployment:** Docker Compose (single machine).
 
 The web stack remains a direction, not a frozen contract. Keep this file and README.md aligned with implementation changes.
@@ -90,9 +91,16 @@ From the repository root:
 cd backend
 python3 -m app.services.watermark demo
 python3 -m unittest discover -s tests -v
+python3 -m app.services.watermark demo --scheme features
+python3 -m app.services.watermark.evaluate --seed 42 --trials 4
 ```
 
 For an optional editable install, run `python3 -m pip install -e ./backend` from the root in your virtual environment; then use `aigc-watermark`. See [docs/watermark.md](docs/watermark.md) for embedding, detection, and model review. The CLI reads `WATERMARK_MODEL_API_KEY` from the process environment and does not load `.env` automatically.
+
+See [docs/feature-watermark.md](docs/feature-watermark.md) for the fixed-key
+experiment. Its built-in fixtures are synthetic, not a research benchmark;
+experiment keys are public and must never be used for publication. Feature
+data/code changes require a feature-version bump.
 
 ## Things to avoid
 
