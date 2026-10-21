@@ -3,7 +3,12 @@ import unittest
 
 from app.services.watermark import Watermarker
 from app.services.watermark.cli import _demo_text
-from app.services.watermark.lexicon import EXPRESSION_PATTERN, SENTENCE_PATTERN, canonicalize
+from app.services.watermark.lexicon import (
+    EXPRESSION_PATTERN,
+    SENTENCE_PATTERN,
+    canonicalize,
+    is_safe_carrier,
+)
 from app.services.watermark.reviewer import ReviewError
 
 
@@ -95,6 +100,23 @@ class WatermarkTests(unittest.TestCase):
         before = self.marker.detect(result.text)
         after = self.marker.detect("这是新增的标题。\n" + result.text)
         self.assertEqual(before, after)
+
+    def test_unrelated_edit_far_from_carrier_preserves_detection(self):
+        source = "本次实验的背景说明用于描述输入数据、处理流程和系统边界，最终提高效率。"
+        result = self.marker.embed(source)
+        edited = result.text.replace("背景说明", "运行说明")
+        detection = self.marker.detect(edited, min_evidence=1)
+        self.assertEqual(detection.verdict, "watermark_supported")
+        self.assertEqual(detection.hit_rate, 1)
+
+    def test_carrier_filter_skips_literals_and_identifiers(self):
+        text = "代码`提高`，变量foo提高bar，正文提高效率。"
+        code_start = text.index("提高")
+        identifier_start = text.index("提高", code_start + 1)
+        prose_start = text.index("提高", identifier_start + 1)
+        self.assertFalse(is_safe_carrier(text, code_start, code_start + 2))
+        self.assertFalse(is_safe_carrier(text, identifier_start, identifier_start + 2))
+        self.assertTrue(is_safe_carrier(text, prose_start, prose_start + 2))
 
     def test_repeating_document_does_not_inflate_evidence(self):
         text = self.marker.embed(self.original).text

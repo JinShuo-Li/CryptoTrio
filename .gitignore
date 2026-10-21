@@ -67,7 +67,8 @@ Thumbs.db
 outputs/
 /backend/watermarked*.txt
 
-# Local SynthID research assets (never publish keys or model weights)
+# ---------- Local research assets (never publish keys or model weights) ----------
+.venv-qwen35/
 /models/
 /private/
 /outputs/

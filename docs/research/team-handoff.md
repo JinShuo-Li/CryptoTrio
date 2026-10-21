@@ -38,9 +38,11 @@ detector; it is not an unchanged reproduction.
 
 ## Team boundaries and integration
 
-At the last fetch, the other team branches are
-`feat/import-watermark-prototype` and `exp/robustness-evaluation`
-(the latter at `aafb3ac`). Their code is not merged here.
+The `merge-test` integration now combines the main generation/provenance path
+with the latest `feat/import-watermark-prototype`, including its natural-edit
+robustness work. Both public interfaces are retained independently; this merge
+does not activate a combined watermark or establish a combined detection gain.
+See [integration boundaries](../watermark-integration.md).
 
 | Team responsibility | This contribution provides | Next integration work |
 | --- | --- | --- |
