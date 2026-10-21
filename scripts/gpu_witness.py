@@ -1,4 +1,4 @@
-"""Show locally reproducible evidence that Qwen weights and generation use CUDA or Intel XPU."""
+"""Show locally reproducible evidence that Qwen uses CUDA, Intel XPU or Apple MPS."""
 
 import argparse
 import json
@@ -40,7 +40,7 @@ def main():
         raise FileExistsError("Choose a new output file to preserve earlier GPU evidence")
     device = resolve_device()
     if device == "cpu":
-        raise RuntimeError("No CUDA or Intel XPU device is available; the witness requires an accelerator")
+        raise RuntimeError("No CUDA, Intel XPU or Apple MPS device is available")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     before = total_gpu_mib()
     tokenizer, model, device = load_local_model({**lock, "local_path": str(args.model.resolve())})
@@ -59,6 +59,7 @@ def main():
                                 pad_token_id=tokenizer.pad_token_id)
     synchronize(device)
     elapsed = time.perf_counter() - started
+    peak_mib = max_memory_allocated_mib(device)
     result = {"pid": os.getpid(), "model_path": str(args.model.resolve()),
               "device": device, "gpu": device_name(device),
               "model_parameter_device": str(next(model.parameters()).device),
@@ -68,7 +69,8 @@ def main():
               "nvidia_smi_used_mib_after_model_load": after_load,
               "nvidia_smi_used_mib_after_generation": total_gpu_mib(),
               "pytorch_allocated_mib": round(memory_allocated_mib(device), 1),
-              "pytorch_peak_allocated_mib_after_reset": round(max_memory_allocated_mib(device), 1),
+              "pytorch_peak_allocated_mib_after_reset": round(peak_mib, 1) if peak_mib is not None else None,
+              "peak_memory_supported": peak_mib is not None,
               "generated_tokens": int(output.shape[1] - inputs.input_ids.shape[1]),
               "generation_seconds": round(elapsed, 3), "training": False,
               "local_files_only": True}

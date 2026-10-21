@@ -131,7 +131,8 @@ def main() -> int:
         lock = json.loads((ROOT / "models/model-lock.json").read_text(encoding="utf-8"))
         tokenizer, model, device = load_local_model(lock)
         model_meta = {"model_id": lock["model_id"], "revision": lock["revision"],
-                      "device": device}
+                      "device": device, "loading": lock.get("loading"),
+                      "dtype": str(next(model.parameters()).dtype)}
         plain = generate(lock, tokenizer, model, device, marker, args.prompt,
                          args.max_new_tokens, args.seed, False)
         generated = generate(lock, tokenizer, model, device, marker, args.prompt,
