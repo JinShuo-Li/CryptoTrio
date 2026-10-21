@@ -131,6 +131,103 @@ manual naturalness evaluation. Neither profile is automatically promoted.
 The public keys used by the trial are reproducible from its manifest and must
 not be used for publication. The command above creates a separate private key.
 
+## Broad dictionary and cross-domain pilot
+
+The broad profile relaxes the earlier structural exclusions. It retains
+multiple dictionary memberships, unequal-length forms, function-expression
+classes, and pairs selected from larger synonym families. It uses only clean
+`=` entries, normalized Han expressions of 2–16 characters, explicit known
+failure exclusions, and unique exact-expression ownership. Each expression is
+assigned to one pair inside one source entry, in dictionary order with a soft
+length preference. This avoids joining unrelated senses through transitive
+graph components. Pair selection does not use the evaluation corpus.
+
+This produces **18,455 extra pairs / 18,521 total groups** from 8,586 source
+families. Among the extra pairs, 4,958 contain multiply registered words,
+4,381 have unequal lengths and 16,118 come from larger families; these counts
+overlap. The original family and risk flags remain available for review.
+Nesting is allowed; the existing sentence-level canonical-anchor check rejects
+an edit batch if its actual match structure changes. This is a synchronization
+check, not a word segmenter or a semantic guarantee.
+
+Build the broad catalog and all readable exports:
+
+```bash
+python3 scripts/cilin_broad.py \
+  --inventory-dir outputs/cilin-discovery-v1 \
+  --output-dir outputs/cilin-broad-v1
+```
+
+`outputs/cilin-broad-v1/词表.html` is a standalone searchable, paginated viewer;
+`词表.csv` is a UTF-8 BOM spreadsheet export; `词表.md` lists all pairs by
+dictionary category. The exports include the base 66 groups. Dictionary
+membership counts are not validated word-sense counts. The corresponding
+machine-readable catalog is `broad.lexicon.json`; pass that file through
+`--lexicon-file` to both embedding and detection.
+
+The cross-domain pilot freezes the four catalogs before making generation
+requests: baseline 66, reviewed 146, screened 1,299 and broad 18,521. It requests
+18 articles: daily life, fictional news, education, travel/culture, sports and
+consumer technology, each at three requested lengths. Each prompt asks for
+natural prose without carrier examples or evidence quotas. Fictional news is
+explicitly labeled and is not presented as actual reporting. One API request
+is made per article; responses are saved immediately and reused on resume.
+Length deviations are recorded without resampling. No model is downloaded.
+
+```bash
+python3 scripts/cilin_cross_domain.py plan \
+  --output-dir outputs/cilin-cross-domain-v1 \
+  --broad-lexicon outputs/cilin-broad-v1/broad.lexicon.json
+python3 scripts/cilin_cross_domain.py generate \
+  --output-dir outputs/cilin-cross-domain-v1
+python3 scripts/cilin_cross_domain.py evaluate \
+  --output-dir outputs/cilin-cross-domain-v1
+```
+
+Generation uses the same root `.env` settings as `cryptography_corpus.py`.
+The plan contains exact prompts and frozen catalog file SM3 digests; saved
+articles record model, date, prompt/text digests and actual lengths, never API
+credentials. Evaluation reuses four public experimental keys, threshold 0.8
+and minimum evidence 20. It reports per-domain detection and plain positives,
+evidence, edit density, canonical rejections and idempotence failures. Full
+original/marked text and edit contexts are saved for semantic inspection.
+Four observations of one article are not four independent documents.
+
+Generated Chinese-language review exports are local experimental artifacts,
+not redistributed source dictionaries. The broad profile is the coverage
+experiment; the smaller profiles provide comparisons. No semantic model
+review is applied yet. These generated cross-domain samples cannot establish
+human-text false-positive control, semantic quality or attack robustness.
+
+### Observed cross-domain result
+
+The saved `outputs/cilin-cross-domain-v1` run contains 18 DeepSeek articles,
+20,374 characters, actual lengths 538–1,797. All six planned long articles
+were shorter than requested and were retained without resampling. Four keys
+produce 72 repeated article/key observations per profile:
+
+| Profile | Marked positives | Plain positives | Mean evidence | Edits / 1,000 characters |
+| --- | ---: | ---: | ---: | ---: |
+| Base 66 | 0/72 | 0/72 | 1.28 | 0.60 |
+| Reviewed 146 | 0/72 | 0/72 | 1.61 | 0.75 |
+| Screened 1,299 | 0/72 | 0/72 | 5.83 | 2.55 |
+| Broad 18,521 | 72/72 | 0/72 | 174.72 | 75.81 |
+
+The three smaller catalogs lacked sufficient evidence in every case. All 18
+articles were detected with all four keys using the broad catalog; 1,235 extra
+pairs were actually edited. Its evidence range was 77–348 and marked hit rates
+were 93.61%–100%. The canonical-anchor check rejected 37 sentence edit batches,
+covering 18 distinct source sentences across repeated keys. All 288
+profile/article/key cases were idempotent.
+
+Spot inspection found actual semantic and boundary failures: `习惯 / 习气`
+in a verb construction, `拿手 / 擅长` inside `拿手机`, `负责 / 较真` for
+household responsibilities, and `折中 / 扭断` for reaching a compromise.
+These observations are documented with source contexts in the local
+`evaluation/观察与结论.md`; they are not a semantic-error-rate estimate.
+Coverage improved substantially on this collection, while naturalness remains
+unvalidated. Keep the broad candidate pool for the next context-review trial.
+
 ## Further review
 
 - `pair_review.csv` / `.json`: each reviewed complete expression and its

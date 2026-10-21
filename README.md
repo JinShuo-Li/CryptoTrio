@@ -154,6 +154,9 @@ candidates without changing the runtime watermark lexicon.
 The [experimental expansion](docs/cilin-expansion.md) adds an explicit
 `--lexicon-file` option for audited phrase/construction trials while preserving
 the default catalog.
+The broad Cilin pilot also provides an 18,521-group experimental catalog,
+searchable HTML/CSV/Markdown pair exports, and a resumable DeepSeek cross-domain
+comparison. See the [broad dictionary workflow](docs/cilin-expansion.md#broad-dictionary-and-cross-domain-pilot).
 The `analyze` command exposes deterministic text statistics for calibration,
 and `embed --audit-output [file]` writes an HMAC-SM3 integrity record with text
 digests and model metadata. Passing `--audit-sm2-private-key` additionally
