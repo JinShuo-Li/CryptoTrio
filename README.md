@@ -147,6 +147,10 @@ then `python3 scripts/cryptography_corpus.py generate` to request articles and
 compute vocabulary and carrier coverage. This script accepts the API key from
 the root `.env`; prompts have no watermark vocabulary or evidence quota.
 
+For a local synonym-dictionary expansion workflow, see
+[Cilin cleaning and contextual candidate discovery](docs/cilin-discovery.md).
+It separates conflicting entries and proposes review-only phrase and function-expression
+candidates without changing the runtime watermark lexicon.
 The `analyze` command exposes deterministic text statistics for calibration,
 and `embed --audit-output [file]` writes an HMAC-SM3 integrity record with text
 digests and model metadata. Passing `--audit-sm2-private-key` additionally
