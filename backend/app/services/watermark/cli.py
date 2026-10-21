@@ -29,7 +29,7 @@ from .features import (
 )
 from .coverage import coverage_report, load_samples
 from app.core.crypto import generate_key
-from .reviewer import LocalModelReviewer, MechanicalReviewer, Reviewer
+from .reviewer import FluencyModelReviewer, LocalModelReviewer, MechanicalReviewer, Reviewer
 from .text_features import extract_text_features
 from .lexicon import DOMAINS, lexicon_catalog
 from .statistics import format_detection
@@ -53,15 +53,20 @@ def _read_key(filename: str) -> bytes:
 
 
 def _build_reviewer(args: argparse.Namespace) -> Reviewer:
+    if args.review_cache and args.reviewer != "model-fluency":
+        raise ValueError("--review-cache requires --reviewer model-fluency")
     if args.reviewer == "mechanical":
         return MechanicalReviewer()
     if not args.model:
-        raise ValueError("--model is required when --reviewer local-model is selected.")
-    return LocalModelReviewer(
+        raise ValueError("--model is required for model review.")
+    reviewer_class = FluencyModelReviewer if args.reviewer == "model-fluency" else LocalModelReviewer
+    options = {"cache_path": args.review_cache} if args.reviewer == "model-fluency" else {}
+    return reviewer_class(
         model=args.model,
         base_url=args.base_url,
         api_key=os.environ.get("WATERMARK_MODEL_API_KEY"),
         timeout=args.timeout,
+        **options,
     )
 
 
@@ -72,7 +77,9 @@ def _add_text_args(parser: argparse.ArgumentParser) -> None:
 
 
 def _add_review_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--reviewer", choices=("mechanical", "local-model"), default="mechanical")
+    parser.add_argument("--reviewer", choices=("mechanical", "local-model", "model-fluency"), default="mechanical")
+    parser.add_argument("--review-cache", type=Path,
+                        help="Append/reuse fluency judgments in a JSONL file; stores sentence text.")
     parser.add_argument("--model", help="Name exposed by the local model server.")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
     parser.add_argument("--timeout", type=float, default=30)
@@ -248,8 +255,19 @@ def main(argv: list[str] | None = None) -> int:
             key = _read_key(args.key_file)
             marker = _build_marker(args, key)
             input_text = _read_text(args)
-            result = marker.embed(input_text, _build_reviewer(args))
+            reviewer = _build_reviewer(args)
+            if args.review_cache and args.output and args.review_cache.resolve() == Path(args.output).resolve():
+                raise ValueError("Review cache and text output must use different paths")
+            result = marker.embed(input_text, reviewer)
             report = asdict(result)
+            if isinstance(reviewer, FluencyModelReviewer):
+                report["review_summary"] = {
+                    "policy": reviewer.name, "decisions": len(reviewer.decisions),
+                    "accepted": sum(row["acceptable"] for row in reviewer.decisions),
+                    "rejected": sum(not row["acceptable"] for row in reviewer.decisions),
+                    "cache_hits": sum(row["cache_hit"] for row in reviewer.decisions),
+                    "cache_file": str(args.review_cache) if args.review_cache else None,
+                }
             if isinstance(marker, IndependentFeatureWatermarker):
                 report["channel_edits"] = marker.channel_edit_counts(result)
             detection = marker.detect(result.text)

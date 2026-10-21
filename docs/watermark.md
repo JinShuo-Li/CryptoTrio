@@ -166,6 +166,104 @@ Required model response:
 
 Each candidate must have exactly one decision. Request failures, omissions, unknown IDs, or malformed responses leave the sentence unchanged and populate `review_errors`. The command still produces a report: callers must inspect review errors and the final detection result. No training or fine-tuning is required for initial experiments; compare naturalness, rejection rate, and detection rate before deciding whether training is necessary.
 
+### Permissive fluency review
+
+`--reviewer model-fluency` selects a separate, permissive policy. It checks
+whether the specified substitution leaves the sentence basically fluent and
+readable. Mild differences in meaning, degree, tone and register are allowed;
+strict semantic equivalence and fact checking are outside this policy. The
+existing `local-model` policy keeps its stricter semantic-preservation prompt.
+The default `mechanical` mode still makes no model requests.
+
+Each fluency request contains exactly one candidate, the current sentence,
+zero-based Unicode character offsets with an exclusive end, `source`, `target`,
+and the exact `edited_sentence` constructed by the program. Repeated words are
+located by their supplied offsets. Candidates are processed from left to right;
+later requests see previous approvals already applied and offsets adjusted for
+length changes. A rejection leaves the current sentence unchanged. The model
+returns only the existing boolean decision schema, never a rewritten sentence.
+The final combined sentence still passes the shared canonical-anchor check.
+
+From the repository root, with an existing private key:
+
+```bash
+PYTHONPATH=backend python3 -m app.services.watermark embed \
+  --scheme feature-channels \
+  --lexicon-file outputs/cilin-broad-v1/broad.lexicon.json \
+  --key-file .watermark.key --input backend/examples/sample.txt \
+  --output outputs/fluency-marked.txt \
+  --reviewer model-fluency --model [model-name] \
+  --base-url [compatible-API-base-URL] \
+  --review-cache outputs/fluency-review-cache.jsonl
+```
+
+The optional cache stores the current/edited sentences and decisions, so keep
+it in local ignored outputs. Cache identities use SM3 and include the full
+request, policy prompt/version, model and endpoint; API credentials and
+watermark keys are excluded. Successful judgments are reusable across runs;
+malformed or failed responses are never cached as approvals. This cache is a
+local reproducibility aid, not a signed proof of model execution.
+The CLI's `review_summary` separates accepted/rejected judgments and cache
+hits; accepted judgments may exceed applied edits when a subsequent request
+fails or the sentence-level anchor check rejects a batch.
+
+The model receives only fluency questions. Blind detection continues to use
+the original text-and-key algorithm, including positions whose proposed edits
+were refused. Review can therefore lower the final hit rate. Re-evaluate the
+marked text at the existing threshold before drawing any accuracy conclusion.
+Fluency approval does not establish semantic preservation.
+
+For a six-domain, one-public-key pilot using the already generated short
+articles and root `.env` DeepSeek settings:
+
+```bash
+python3 scripts/cilin_fluency_pilot.py \
+  --output-dir outputs/cilin-fluency-pilot-v2
+```
+
+Choose a new directory for a different configuration. The script persists
+per-position judgments and completed articles, and exports the marked texts,
+before/after detections, acceptance counts and a readable review report.
+
+The saved `cilin-fluency-pilot-v2` DeepSeek run returned 321 valid judgments:
+191 accepted (59.5%) and 130 rejected (40.5%). Applied edits changed from 316
+mechanical edits to 188 reviewed edits. One sentence batch failed the canonical
+anchor check; there were no model request/schema errors. Detection changed
+from 6/6 to 3/6 at the original threshold, with plain positives 0/6. Reviewed
+hit rates ranged from 73.0% to 87.0%, with 77–146 evidence items per article.
+Known failures such as `拿手 / 擅长` inside `拿手机` and `负责 / 较真` were
+rejected in the life article. These are six short articles with one public key;
+model decisions are not human quality labels. The local Chinese report is
+`outputs/cilin-fluency-pilot-v2/审核实验报告.md`.
+
+The runner also accepts `--length-band medium` or `long`. For the saved
+six-domain medium-length continuation and an offline comparison:
+
+```bash
+python3 scripts/cilin_fluency_pilot.py --length-band medium \
+  --output-dir outputs/cilin-fluency-medium-v1
+python3 scripts/cilin_fluency_compare.py \
+  --output-dir outputs/cilin-fluency-comparison-v1
+```
+
+The medium continuation reused six previously generated 1,021–1,236-character
+articles and the same lexicon, prompt, model name, public key and thresholds.
+It returned 474 valid judgments: 282 accepted and 192 rejected (40.5%). Actual
+edits changed from 465 to 281, detection from 6/6 to 3/6, and pooled hit rate
+from 99.08% to 80.75%. Reviewed Z scores ranged from 7.00 to 8.64 and p-values
+from 7.56e-20 to 3.64e-13. One sentence batch failed the canonical-anchor
+check; there were no model request/schema errors. All six reviewed texts had
+very strong reference-model evidence despite three missing the 0.8 hit-rate
+cutoff. Do not treat these scores as calibrated source probabilities.
+
+Across both pilots, 322/795 judgments were rejected, actual edits changed from
+781 to 469 and detection from 12/12 to 6/12; plain positives were 0/12. Topic
+and length both differ between the two batches, so their differences cannot
+be attributed to length alone. The comparison exports a readable report and
+spreadsheet with per-article scores. Model judgments are not human quality
+labels. Future threshold calibration needs separate plain and wrong-key
+controls, rather than simply lowering the hit-rate cutoff after this trial.
+
 ## 4. Integrate with existing API output
 
 From the backend Python environment:

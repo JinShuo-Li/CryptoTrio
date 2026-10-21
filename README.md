@@ -157,6 +157,10 @@ the default catalog.
 The broad Cilin pilot also provides an 18,521-group experimental catalog,
 searchable HTML/CSV/Markdown pair exports, and a resumable DeepSeek cross-domain
 comparison. See the [broad dictionary workflow](docs/cilin-expansion.md#broad-dictionary-and-cross-domain-pilot).
+Optional [per-position fluency review](docs/watermark.md#permissive-fluency-review)
+accepts basically readable substitutions, with one candidate per request and
+persistent judgment caching. The strict semantic-review mode remains available.
+
 The `analyze` command exposes deterministic text statistics for calibration,
 and `embed --audit-output [file]` writes an HMAC-SM3 integrity record with text
 digests and model metadata. Passing `--audit-sm2-private-key` additionally
