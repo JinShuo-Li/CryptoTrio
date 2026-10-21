@@ -129,8 +129,9 @@ python scripts/fusion_demo.py \
   --max-new-tokens 384
 ```
 
-The full path loads the active checkpoint and should only run when its shared
-XPU/system memory is available. `--gm-threshold` is an experimental value, not
+The full path loads the active checkpoint and requires enough device/system
+memory. Apple Silicon uses a separate [MPS FP16 setup](research/setup-mps.md).
+`--gm-threshold` is an experimental value, not
 a calibration result for the new run.
 
 ## Would fusion improve results?

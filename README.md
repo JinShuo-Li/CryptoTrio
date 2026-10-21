@@ -12,7 +12,9 @@ proofs and SM4-protected prompts. It complements the existing lexical/import
 path. Start with [the team integration guide](docs/research/team-handoff.md),
 [interfaces](docs/research/interfaces.md), [data and results](docs/research/data.md),
 and [setup](docs/research/setup.md). Intel XPU hosts can use the
-[XPU setup guide](docs/research/setup-xpu.md). The hybrid is the selected research design;
+[XPU setup guide](docs/research/setup-xpu.md); Apple Silicon hosts can use the
+[MPS setup guide](docs/research/setup-mps.md) with a separate FP16 environment.
+The hybrid is the selected research design;
 an accuracy advantage has not been established. The completed 140-output
 [confirmation](docs/research/confirmation-results-20261020.md) observed hybrid
 original detection of 20/20 and plain false positives of 0/20, with numerical
