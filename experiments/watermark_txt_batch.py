@@ -26,10 +26,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cryptography_corpus import load_api_environment
 from app.services.watermark.catalog import load_experimental_lexicon
-from app.services.watermark.experiment import (
+from experiment import (
     HAN, LEVELS, PROTOCOL_VERSION, aggregate, apply_patches, attack_plan,
     change_metrics, cluster_interval, combined_p, distribution, empirical_p, sentence_spans,
     sm3, stable_seed, validate_patch,
@@ -284,7 +285,7 @@ class Experiment:
             public["signing_public_key"] = public_key_from_private(self.signing_key).hex()
         compatibility = {k: v for k, v in public.items() if k not in {"input_group", "signing_public_key", "sm4_key_tag", "sm4_mac_key_tag"}}
         self.policy_id = sm3(canonical(compatibility))
-        source_files = [Path(__file__), ROOT / "scripts/cryptography_corpus.py"]
+        source_files = [Path(__file__), ROOT / "experiments/experiment.py", ROOT / "scripts/cryptography_corpus.py"]
         source_files += sorted((ROOT / "backend/app/services/watermark").glob("*.py"))
         source_files += sorted((ROOT / "backend/app/core").glob("*.py"))
         if self.gm:

@@ -13,9 +13,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "experiments"))
 import watermark_txt_batch as batch
-from app.services.watermark.experiment import (
+from experiment import (
     aggregate, apply_patches, attack_plan, auc, combined_p, empirical_p,
     levenshtein, sentence_spans, sm3, validate_patch,
 )

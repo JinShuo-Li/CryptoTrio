@@ -1,0 +1,30 @@
+{
+  "description": "A/C single-generator lexical robustness matrix over the frozen DeepSeek plain corpus.",
+  "corpus": {
+    "input_dir": "corpus/A",
+    "input_metadata": "corpus/index-a.csv",
+    "watermarked_dir": "corpus/C",
+    "watermarked_metadata": "corpus/index-c.csv"
+  },
+  "assets": {
+    "key_file": "assets/public-experiment.key",
+    "lexicon_file": "assets/broad.lexicon.json",
+    "reference_file": "assets/reference-profile.json"
+  },
+  "policy": {
+    "input_group": "plain",
+    "reviewer": "model-fluency",
+    "attacks": "full",
+    "seed": 42,
+    "alpha": 0.05,
+    "prior": 0.5,
+    "min_evidence": 20,
+    "bootstrap": 2000,
+    "workers": 3,
+    "timeout": 120
+  },
+  "outputs": {
+    "run_dir": "runs/a-c-matrix-v1",
+    "report_dir": "reports/a-c-matrix-v1"
+  }
+}

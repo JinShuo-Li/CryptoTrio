@@ -1,0 +1,30 @@
+{
+  "algorithm_version": "lexical-feature-independent-hmac-sm3-v2-window16",
+  "lexicon_version": "zh-expressions-v5-contextual-prose:cilin-experimental:de5546500e1f5f784618f4630ad87d2026a9e890b27f4101791b9b343b71c752:mandarin-unihan17-v5-contextual-prose:independent-carriers-v5-contextual-prose",
+  "key_tag": "34d0608b12d45830d6e6bd927f8549d841f62cb3508432f0740a330b00f9f17b",
+  "article_ids": [
+    "domain-01-1",
+    "domain-02-1",
+    "domain-03-1",
+    "domain-04-1",
+    "domain-05-1",
+    "domain-06-1",
+    "domain-01-2",
+    "domain-02-2",
+    "domain-03-2",
+    "domain-04-2",
+    "domain-05-2",
+    "domain-06-2"
+  ],
+  "review_policy": "sentence-position-fluency-v1",
+  "plain": {
+    "hits": 796,
+    "evidence_count": 1580
+  },
+  "watermarked": {
+    "hits": 1262,
+    "evidence_count": 1580
+  },
+  "method_version": "watermark-reference-beta-binomial-v1",
+  "profile_id": "83eb5bdc58cfae61c598a80f129f71bc0edb2b795c62776dfa7fb0d34584e112"
+}
