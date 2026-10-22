@@ -1,10 +1,16 @@
 # Folder-based watermark experiments
 
-Run `scripts/watermark_txt_batch.py` from the repository root. It recursively
+Run `experiments/watermark_txt_batch.py` from the repository root. It recursively
 reads UTF-8 `.txt` files (including `.TXT`), preserves their exact bytes, embeds
 the existing independent lexical watermark, evaluates the original and marked
 versions, and exports the robustness matrix and study metrics. It does not
 generate articles or load Qwen model weights.
+
+The runner, the frozen A/C corpus, and a config-driven matrix wrapper live under
+`experiments/`. Use `experiments/run_matrix.py plan|run|report` to drive the
+matrix from `experiments/config/matrix-a-c.json`; the raw runner commands below
+remain the reference for calibration, B/D, and optional detectors. See
+[experiments/README.md](../experiments/README.md).
 
 ## Scope and groups
 
@@ -29,7 +35,7 @@ comparing them with Qwen-watermarked articles.
 First freeze a plan without making API calls:
 
 ```bash
-python3 scripts/watermark_txt_batch.py plan \
+python3 experiments/watermark_txt_batch.py plan \
   --input-dir outputs/deepseek-study-plain-v1/articles \
   --metadata-file outputs/deepseek-study-plain-v1/index.csv \
   --output-dir outputs/txt-watermark-study-plan-v2 \
@@ -98,7 +104,7 @@ actual B texts, not the A texts.
 Merge without repeating any API requests:
 
 ```bash
-python3 scripts/watermark_txt_batch.py report \
+python3 experiments/watermark_txt_batch.py report \
   --runs [A-C-run-directory] [B-D-run-directory] \
   --output-dir outputs/four-group-txt-report-v1
 ```
@@ -251,7 +257,7 @@ distributing batches, and do not discuss the master mapping with raters.
 Combine completed forms into one CSV and summarize:
 
 ```bash
-python3 scripts/watermark_txt_batch.py report \
+python3 experiments/watermark_txt_batch.py report \
   --runs [A-C-run-directory] [B-D-run-directory] \
   --output-dir outputs/four-group-txt-report-v1 \
   --human-review-file [completed-ratings.csv]

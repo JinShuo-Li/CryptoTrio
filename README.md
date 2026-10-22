@@ -31,7 +31,7 @@ See [docs/fusion.md](docs/fusion.md) for the policy, CLI, demo and limits.
 
 ## TXT experiment runner
 
-`scripts/watermark_txt_batch.py` reads a TXT folder, preserves imported articles,
+`experiments/watermark_txt_batch.py` reads a TXT folder, preserves imported articles,
 embeds and detects lexical watermarks, runs the nine-condition robustness matrix,
 and exports paired detection/quality/cost reports. Matching generation-watermarked
 inputs support B/D alongside A/C, with optional generation detection and SM2/SM4
