@@ -1,0 +1,37 @@
+{
+  "description": "B/D generation+lexical robustness matrix, other18 (generation key id 663eb560e0da97751dd9c6f2).",
+  "corpus": {
+    "input_dir": "corpus/B/other18",
+    "input_metadata": "corpus/index-b.csv"
+  },
+  "assets": {
+    "key_file": "keys/public-experiment.key",
+    "lexicon_file": "assets/broad.lexicon.json",
+    "reference_file": "assets/reference-profile.json"
+  },
+  "calibration": {
+    "dir": "corpus/A"
+  },
+  "detectors": {
+    "gm_model": "../models/Qwen3.5-9B",
+    "gm_key_file": "keys/b-other18.key",
+    "gm_profile": "hybrid",
+    "gm_min_evidence": 32
+  },
+  "policy": {
+    "input_group": "generation",
+    "reviewer": "model-fluency",
+    "attacks": "full",
+    "seed": 42,
+    "alpha": 0.05,
+    "prior": 0.5,
+    "min_evidence": 20,
+    "bootstrap": 2000,
+    "workers": 3,
+    "timeout": 120
+  },
+  "outputs": {
+    "run_dir": "runs/bd-other18-v1",
+    "report_dir": "reports/bd-other18-v1"
+  }
+}

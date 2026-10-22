@@ -34,6 +34,15 @@ def build_arguments(config, command, output_dir, runs):
     common = ["--key-file", str(resolve(config, assets["key_file"])),
         "--lexicon-file", str(resolve(config, assets["lexicon_file"])),
         "--reference-file", str(resolve(config, assets["reference_file"]))]
+    calibration = config.get("calibration", {})
+    if calibration.get("dir"):
+        common += ["--calibration-dir", str(resolve(config, calibration["dir"]))]
+    detector = config.get("detectors", {})
+    if detector.get("gm_model"):
+        common += ["--gm-model", str(resolve(config, detector["gm_model"])),
+            "--gm-key-file", str(resolve(config, detector["gm_key_file"])),
+            "--gm-profile", detector.get("gm_profile", "hybrid"),
+            "--gm-min-evidence", str(detector.get("gm_min_evidence", 32))]
     if command == "report":
         run_dirs = [resolve(config, p) for p in runs] if runs else [resolve(config, outputs["run_dir"])]
         report_dir = resolve(config, output_dir) if output_dir else resolve(config, outputs["report_dir"])
