@@ -1,3 +1,11 @@
 # Keep published evidence bytes stable across Windows and Unix checkouts.
 /docs/research/evidence/*.samples.jsonl text eol=lf
 /docs/research/confirmation-20261020/*.samples.jsonl text eol=lf
+
+# Preserve the explicitly published B-group corpus and frozen runner bytes.
+/outputs/four-group-B-last12-20261021/** -text
+/outputs/four-group-B-theme4-20261021/** -text
+/outputs/four-group-last18-20261021/run_study_v4.py -text
+/outputs/four-group-last18-20261021/check_generator.py -text
+/outputs/four-group-last18-20261021/last18-prompts-v4.jsonl -text
+/outputs/four-group-last18-20261021/A-last18/protocol.json -text

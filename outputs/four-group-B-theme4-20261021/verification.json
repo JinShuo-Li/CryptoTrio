@@ -1,0 +1,19 @@
+{
+  "verified_utc": "2026-10-21T15:45:30.806151+00:00",
+  "count": 6,
+  "group": "B",
+  "original_prompts_unchanged": true,
+  "original_sampling_and_model_unchanged": true,
+  "raw_token_decode_and_sm3_match": true,
+  "archive_bytes_match": true,
+  "generation_watermark": true,
+  "all_outputs_have_marked_steps": true,
+  "lexical_watermark": false,
+  "length_validation": false,
+  "regenerations": 0,
+  "detectors_run": false,
+  "quality_selection": false,
+  "formal_human_quality_review": "not performed",
+  "eos_completed": 6,
+  "archive": "B组_第四主题_6篇_生成水印.zip"
+}

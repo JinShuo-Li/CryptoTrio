@@ -1,0 +1,37 @@
+{
+  "schema": "four-group-length-qualified-generation-v4",
+  "model": {
+    "model_id": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "loading": "bnb-nf4-double-bf16",
+    "text_only": true
+  },
+  "group": "A",
+  "watermark_profile": null,
+  "watermark_key_id": null,
+  "manifest_sm3": "aa00f468d02e483fdf953bec531030f3b816288b9d74688bfa319af682251f34",
+  "runner_sm3": "822928b2536a8d83a915e45bec78c284b00d85a2ac8ae5833b0ab2080bcad4e5",
+  "source_sm3": {
+    "scripts/local_model.py": "87ee862b7e2e497f8d8e41c680ed69530a96ffe68e75a22771620c860bb58994",
+    "scripts/research_runtime.py": "94023419a0c9b58866e26dc9ac5684cd6a95ebdddf2f8877f94083951389f9f9",
+    "backend/app/services/synthid/gm.py": "56d183df82dfd794dfcf9ef16269cf96a5286f41421223f8d8cde3415cd8d5d7",
+    "backend/app/services/synthid/hybrid.py": "be2e76c980c5cd18c2c7e6d38707eefd3aef949bebc7f710d0ccc9e6d1876bb8",
+    "backend/app/services/synthid/league.py": "76e0c102eff82f1cdeea0b7f7c0fcd916706a74f07127c2515654500a3018b5a"
+  },
+  "tokenizer_sm3": "7d24293254ee24398ccba7c432075b16042df0a024c75ba274fd95aa4b4241e1",
+  "sampling": {
+    "temperature": 0.8,
+    "top_k": 40,
+    "top_p": 0.95,
+    "repetition_penalty": 1.0,
+    "do_sample": true,
+    "thinking": false
+  },
+  "max_attempts": 4,
+  "retry_rule": "Same prompt/budget; seed = task.seed + (attempt - 1) * 100000; first eligible attempt",
+  "selection": "Length, complete ending and format only; no detection scores; topic review follows",
+  "text_transformation": "None; one generate call per attempt; decode skip_special_tokens=True only; no continuation/truncation/editing",
+  "length_budget": "Frozen maximum output tokens per task; no minimum token/EOS suppression; actual Han count checked after natural EOS",
+  "pairing_status": "not_verified_against_other_computer",
+  "cpu_lookup": true
+}

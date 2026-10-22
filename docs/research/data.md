@@ -3,7 +3,10 @@
 All raw local experiments, including failed and historical runs, are retained
 outside Git under `outputs/` or the documented historical archive. Model
 weights, identities, SQLite records, local logs and raw generated texts
-are not published by this contribution.
+are not published by the historical contributions described below. The explicitly
+requested [2026-10-21 B-group corpus](four-group-b-20261021.md) is a separate,
+scoped exception: it publishes 18 raw TXT outputs and frozen reproduction code,
+with generation metadata and token IDs, but no private keys or model weights.
 
 ## Committed evidence
 

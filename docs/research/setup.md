@@ -43,6 +43,10 @@ fallback. Its explicit device map was validated on an 8 GB RTX 5060 Laptop GPU
 with about 32 GB system RAM. It is a tested configuration, not a universal
 hardware guarantee.
 
+The CUDA NF4 loader explicitly includes the untied output head in quantization;
+Transformers otherwise skips output embeddings by default. Intel XPU keeps its
+separate unquantized, chunked output-head path.
+
 ### Intel XPU
 
 `local_model.py` also accepts an Intel XPU (`torch.xpu`) and keeps NF4 double

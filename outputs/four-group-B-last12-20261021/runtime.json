@@ -1,0 +1,20 @@
+{
+  "started_utc": "2026-10-21T15:18:11.385477+00:00",
+  "python": "3.13.5 | packaged by Anaconda, Inc. | (main, Jun 12 2025, 16:37:03) [MSC v.1929 64 bit (AMD64)]",
+  "torch": "2.10.0+cu128",
+  "transformers": "5.20.1",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "embedding": {
+    "placement": "cpu_exact_lookup_copy_activations_to_cuda",
+    "weight_dtype": "torch.bfloat16",
+    "parity_probes": [
+      0,
+      1,
+      233,
+      124160,
+      248319
+    ],
+    "parity_equal": true
+  }
+}

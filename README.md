@@ -20,6 +20,10 @@ an accuracy advantage has not been established. The completed 140-output
 original detection of 20/20 and plain false positives of 0/20, with numerical
 evidence and a model-free recount command.
 
+The separately published [18-text B-group corpus](docs/research/four-group-b-20261021.md)
+preserves generation-watermarked outputs for three study themes, their original
+prompts and frozen code. It has no length-based selection or new detection results.
+
 ## Dual-layer fusion
 
 `backend/app/services/fusion/` composes the two routes: hybrid generation-time

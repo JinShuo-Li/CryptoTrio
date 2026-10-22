@@ -184,6 +184,7 @@ def load_local_model(lock=None, cpu=False):
     common = dict(local_files_only=True, trust_remote_code=False, attn_implementation='sdpa')
     if loading == 'bnb-nf4-double-bf16':
         from transformers import BitsAndBytesConfig, Qwen3_5ForCausalLM
+        # Explicitly include the untied CUDA output head in NF4 conversion.
         # On Intel XPU the output head must stay unquantized so it can be split
         # into bounded chunks; the 9B head is untied, so this does not change
         # the decoder weights.
@@ -191,8 +192,7 @@ def load_local_model(lock=None, cpu=False):
                                          bnb_4bit_use_double_quant=True,
                                          bnb_4bit_compute_dtype=torch.bfloat16,
                                          llm_int8_enable_fp32_cpu_offload=True,
-                                         **({'llm_int8_skip_modules': ['lm_head']}
-                                            if device == 'xpu' else {}))
+                                         llm_int8_skip_modules=['lm_head'] if device == 'xpu' else [])
         if device == 'cuda':
             # A small laptop GPU: keep lookup embeddings in RAM and place the
             # quantized decoder, norm and output head on CUDA.
