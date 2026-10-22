@@ -29,6 +29,16 @@ Imported text gets the lexical layer; locally generated text can carry both.
 This is an integration and evidence-strength step, not a measured accuracy gain.
 See [docs/fusion.md](docs/fusion.md) for the policy, CLI, demo and limits.
 
+## TXT experiment runner
+
+`scripts/watermark_txt_batch.py` reads a TXT folder, preserves imported articles,
+embeds and detects lexical watermarks, runs the nine-condition robustness matrix,
+and exports paired detection/quality/cost reports. Matching generation-watermarked
+inputs support B/D alongside A/C, with optional generation detection and SM2/SM4
+artifacts. Start with a no-API `plan`; see
+[the batch experiment guide](docs/txt-watermark-experiments.md) for calibration,
+the existing 36-article corpus, commands, metrics, and limitations.
+
 ---
 
 ## What is this?
