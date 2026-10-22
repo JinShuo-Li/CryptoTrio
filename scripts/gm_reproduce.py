@@ -112,7 +112,7 @@ def generate(args):
     model_dir = active_model_dir()
     if not model_dir.is_dir() or model_dir.resolve().parent != (ROOT / "models").resolve():
         raise ValueError("Active model must exist in the local models directory")
-    from local_model import device_name, load_local_model, resolve_device, synchronize
+    from local_model import device_name, load_local_model, resolve_device, synchronize, use_generation_cache
     print(f"Loading {lock['model_id']} on {resolve_device(args.cpu)}; no network access", flush=True)
     tokenizer, model, device = load_local_model(lock, cpu=args.cpu)
     # CPU oversubscription can dominate small-batch decoding on a laptop.
@@ -155,7 +155,7 @@ def generate(args):
     write_json(args.output / "metadata.json", metadata)
     neutral = dict(do_sample=True, temperature=1.0, top_k=0, top_p=1.0,
                    repetition_penalty=1.0, max_new_tokens=args.max_new_tokens,
-                   pad_token_id=tokenizer.pad_token_id, use_cache=True)
+                   pad_token_id=tokenizer.pad_token_id, use_cache=use_generation_cache(device))
     warm = tokenizer("Hello", return_tensors="pt").to(device)
     with torch.inference_mode():
         model.generate(**warm, **{**neutral, "max_new_tokens": 2})

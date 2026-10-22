@@ -8,7 +8,7 @@ import time
 import research_runtime
 from local_model import (
     chat_template_options, device_name, load_local_model, max_memory_allocated_mib,
-    memory_allocated_mib, reset_peak_memory, synchronize,
+    memory_allocated_mib, reset_peak_memory, synchronize, use_generation_cache,
 )
 from model_storage import check_parameter_storage
 
@@ -58,7 +58,8 @@ def main():
         started = time.perf_counter()
         with torch.inference_mode():
             result = model.generate(**inputs, do_sample=True, temperature=1., top_k=0, top_p=1.,
-                                    max_new_tokens=64, use_cache=True, pad_token_id=tokenizer.pad_token_id,
+                                    max_new_tokens=64, use_cache=use_generation_cache(device),
+                                    pad_token_id=tokenizer.pad_token_id,
                                     logits_processor=LogitsProcessorList([processor]))
         synchronize(device)
         seconds = time.perf_counter() - started
