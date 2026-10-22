@@ -9,6 +9,7 @@ dist/
 *.egg-info/
 .eggs/
 .venv/
+.venv-mps/
 .venv-qwen35/
 venv/
 env/
@@ -78,5 +79,6 @@ outputs/
 # ---------- Watermark experiments ----------
 /experiments/runs/
 /experiments/reports/
-/experiments/assets/*.key
 /experiments/assets/*.lexicon.json
+/experiments/keys/*
+!/experiments/keys/README.md
