@@ -4,6 +4,13 @@
 
 > 简体中文文档：[README.zh-CN.md](README.zh-CN.md)
 
+## Local generation and detection UI
+
+The [local two-layer UI](docs/local-watermark-ui.md) connects local Qwen to
+independently switchable Hybrid generation watermarking and lexical substitution,
+with separate detectors and evidence reporting. On Windows, run
+`scripts/open-local-watermark.ps1` with a prepared local runtime directory.
+
 ## Generation-time watermark research handoff
 
 The optional local-model contribution adds tournament, five-round league and
