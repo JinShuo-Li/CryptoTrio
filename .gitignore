@@ -74,3 +74,9 @@ outputs/
 /outputs/
 /tmp/
 /.local-archive/
+
+# ---------- Watermark experiments ----------
+/experiments/runs/
+/experiments/reports/
+/experiments/assets/*.key
+/experiments/assets/*.lexicon.json
