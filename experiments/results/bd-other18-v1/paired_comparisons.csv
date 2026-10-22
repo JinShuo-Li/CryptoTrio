@@ -1,0 +1,41 @@
+﻿comparison,completed_pairs,condition,confidence_change_percentage_points,generation_score_change,paired_tasks,positive_rate_change_percentage_points,positive_rate_delta_cluster_interval_95
+B-A,0,clean,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+B-A,0,delete-10,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+B-A,0,delete-30,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+B-A,0,delete-50,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+B-A,0,excerpt-10,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+B-A,0,excerpt-30,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+B-A,0,excerpt-50,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+B-A,0,wording-10,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+B-A,0,wording-30,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+B-A,0,wording-50,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,clean,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,delete-10,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,delete-30,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,delete-50,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,excerpt-10,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,excerpt-30,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,excerpt-50,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,wording-10,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,wording-30,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+C-A,0,wording-50,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-B,18,clean,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.014747854055829235, ""q1"": -0.015907703135362633, ""q3"": -0.014290783149681546, ""mean"": -0.01494556878742673}",18,0.0,"[0.0, 0.0]"
+D-B,18,delete-10,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.014707782280999615, ""q1"": -0.01631625157179631, ""q3"": -0.013271493559956549, ""mean"": -0.014859841623416267}",18,0.0,"[0.0, 0.0]"
+D-B,18,delete-30,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.01436705852122383, ""q1"": -0.017699520411806224, ""q3"": -0.011627102876688666, ""mean"": -0.014125684361527495}",18,0.0,"[0.0, 0.0]"
+D-B,18,delete-50,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.013491377308047892, ""q1"": -0.017497287884731344, ""q3"": -0.011151899714286123, ""mean"": -0.013738893785575627}",18,0.0,"[0.0, 0.0]"
+D-B,18,excerpt-10,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.014661414126740213, ""q1"": -0.016222259685189283, ""q3"": -0.013878190607052504, ""mean"": -0.015241301426115485}",18,0.0,"[0.0, 0.0]"
+D-B,18,excerpt-30,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.0151152436636941, ""q1"": -0.016235937445662957, ""q3"": -0.013641696069057324, ""mean"": -0.015104526716003616}",18,0.0,"[0.0, 0.0]"
+D-B,18,excerpt-50,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.015264883293290343, ""q1"": -0.018666038695501902, ""q3"": -0.013946205230914444, ""mean"": -0.016578512841749205}",18,0.0,"[0.0, 0.0]"
+D-B,18,wording-10,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.014580500476134128, ""q1"": -0.015348097572257635, ""q3"": -0.013506786163522078, ""mean"": -0.014567946783345954}",18,0.0,"[0.0, 0.0]"
+D-B,18,wording-30,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.013996318596157853, ""q1"": -0.014438979538143742, ""q3"": -0.012612491987039093, ""mean"": -0.013701760011677049}",18,0.0,"[0.0, 0.0]"
+D-B,18,wording-50,"{""count"": 18, ""median"": 0.0, ""q1"": 0.0, ""q3"": 0.0, ""mean"": 0.0}","{""count"": 18, ""median"": -0.012449292070672469, ""q1"": -0.013412973958760482, ""q3"": -0.011074398194389073, ""mean"": -0.012578524273007608}",18,0.0,"[0.0, 0.0]"
+D-C,0,clean,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-C,0,delete-10,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-C,0,delete-30,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-C,0,delete-50,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-C,0,excerpt-10,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-C,0,excerpt-30,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-C,0,excerpt-50,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-C,0,wording-10,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-C,0,wording-30,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,
+D-C,0,wording-50,"{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}","{""count"": 0, ""median"": null, ""q1"": null, ""q3"": null, ""mean"": null}",0,,

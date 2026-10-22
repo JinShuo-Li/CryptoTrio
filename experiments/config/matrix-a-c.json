@@ -7,7 +7,7 @@
     "watermarked_metadata": "corpus/index-c.csv"
   },
   "assets": {
-    "key_file": "assets/public-experiment.key",
+    "key_file": "keys/public-experiment.key",
     "lexicon_file": "assets/broad.lexicon.json",
     "reference_file": "assets/reference-profile.json"
   },

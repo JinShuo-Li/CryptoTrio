@@ -1,27 +1,21 @@
 # Experiment assets
 
-Shared inputs for the robustness matrix. The configuration
-(`../config/matrix-a-c.json`) points here, but only the reference profile is
-committed:
+Shared non-secret inputs for the robustness matrix. Secret key material lives in
+[`../keys/`](../keys/README.md) instead.
 
 | File | Status | Source |
 | --- | --- | --- |
 | `reference-profile.json` | committed | `outputs/cilin-reference-v1/reference-profile.json` |
-| `public-experiment.key` | **not committed** | `outputs/cilin-reference-v1/public-experiment.key` |
 | `broad.lexicon.json` | **not committed** | `outputs/cilin-broad-v1/broad.lexicon.json` |
 
-`public-experiment.key` is the named public experiment key. It is never a
-production key and is git-ignored so raw key bytes do not enter history; supply
-it locally (copy from the path above) before planning or running. The broad
-lexicon is a ~4 MB generated artifact and is also left untracked.
-
-To restore them in a fresh checkout:
+The broad lexicon is a ~4 MB generated artifact and is left untracked. To restore
+it in a fresh checkout:
 
 ```bash
-cp outputs/cilin-reference-v1/public-experiment.key experiments/assets/
-cp outputs/cilin-broad-v1/broad.lexicon.json experiments/assets/
+cp outputs/cilin-broad-v1/broad.lexicon.json experiments/assets/broad.lexicon.json
 ```
 
-The key, lexicon, reference profile, reviewer policy, and algorithm version must
-all match for the reference-conditional decision to be valid. Changing any of
-them invalidates the frozen reference and requires a new reference profile.
+The lexicon must match the reference profile's `lexicon_version`, or
+reference-conditional detection is invalidated. The Qwen3.5-9B tokenizer used by the
+B/D generation detector is at `../../models/Qwen3.5-9B` (23 MB, tokenizer only,
+not model weights).
