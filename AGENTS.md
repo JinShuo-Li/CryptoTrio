@@ -19,6 +19,7 @@ Read [README.md](README.md) first. The original Chinese competition statement is
 Working assumptions:
 
 - **Backend:** Python watermark service and CLI; the web framework is still to be implemented (FastAPI is suggested).
+- **Local demo:** `scripts/local_watermark.py` serves `frontend/local-watermark/` on loopback, with independent Hybrid/lexical switches and detection. See `docs/local-watermark-ui.md`; model weights load only on first generation.
 - **Frontend:** Vue 3 + Vite + Element Plus.
 - **Crypto:** Chinese commercial algorithms — SM2 / SM3 / SM4 (library chosen per language).
 - **Watermarking:** 24 original expression groups, 24 weighted domain noun groups (including six cryptography aliases), and 18 contextual prose groups + HMAC-SM3 + local context normalization; optional model review. Independent channels cover every registered group using pinyin, strokes, radicals, terminology, and lexical prose. Shared hardcoded guards protect technical compounds and limit contextual replacements. Weights control public carrier sampling, not evidence votes. See `docs/domain-lexicon.md` and `docs/prose-carriers.md`. Segmentation, learned style/key routing, error correction, and calibrated statistical detection are future work.
