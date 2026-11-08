@@ -37,7 +37,7 @@ def validate_request(data):
     if any(type(data.get(name, False)) is not bool for name in ("watermark", "lexical")):
         raise ValueError("水印选项无效。")
     limit = data.get("max_new_tokens", 512)
-    if type(limit) is not int or limit not in (128, 512, 768):
+    if type(limit) is not int or limit not in (128, 512, 768, 1536, 3072):
         raise ValueError("请选择页面提供的回答长度。")
     return cleaned, data.get("watermark", False), limit, data.get("lexical", False)
 

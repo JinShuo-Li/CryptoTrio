@@ -18,10 +18,10 @@ button or Ctrl+C in the terminal.
 
 ## First use from the public repository
 
-Clone the branch containing this UI (after merge, use the default branch):
+Clone the public repository:
 
 ```powershell
-git clone --branch feat/local-dual-watermark-ui https://github.com/JinShuo-Li/CryptoTrio.git
+git clone https://github.com/JinShuo-Li/CryptoTrio.git
 cd CryptoTrio
 ```
 
@@ -45,6 +45,10 @@ an uncalibrated score instead of a yes/no decision. The published CUDA threshold
 is not silently reused for a new key, model or precision. The page is a local
 application, not a hosted public inference service.
 
+## Writing an article
+
+Open the writing tab, enter a topic, select a genre and approximate length, and optionally supply facts, audience or an outline. Both watermarks are off by default. Click **开始写作** to load the active local model and write. Copy the final draft, save it with **保存 TXT**, or send it to the detector. The 300/800/1500-character targets use output budgets of 768/1536/3072 tokens; actual length varies.
+
 ## Composition and detection
 
 The first switch uses the existing fixed 80:20 HybridProcessor with the original
@@ -55,7 +59,7 @@ the pre-substitution text for comparison and displays the actual edit count.
 It does not claim embedding succeeded merely because a switch was enabled.
 
 POST `/api/chat` accepts `messages`, boolean `watermark` and `lexical`, and
-`max_new_tokens` (128, 512 or 768). POST `/api/detect` accepts `text` (1–20,000
+`max_new_tokens` (128, 512, 768, 1536 or 3072). POST `/api/detect` accepts `text` (1–20,000
 characters). Both require the same-origin header and page session token.
 The detection route scores the submitted text independently of generation
 switches. Output is plain text; HTML in a response is never executed.
